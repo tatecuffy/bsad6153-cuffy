@@ -1,121 +1,234 @@
-"""Your public website. Run it locally from the project folder:
+"""Public Streamlit dashboard for annual World Bank economic indicators."""
 
-    streamlit run app/streamlit_app.py
-
-This starter works before anything is configured, so you can test it during Week 1 Setup.
-You'll extend it with your AI agent: data views in Week 4, the chatbot in Week 5,
-and the agent in Week 6. Read every change before you accept it.
-
-Two rules this file follows, and yours must keep following:
-  * It connects ONLY as the read-only role (APP_DATABASE_URL), never as the owner.
-  * Anything that spends money (the chatbot) or acts (the agent) sits behind the sign-in.
-"""
-
-import hmac
-import os
 from datetime import datetime, timezone
+from pathlib import Path
 
+import altair as alt
 import psycopg
 import streamlit as st
 from dotenv import load_dotenv
 
-# Locally, secrets come from .env. On Render they come from the service's environment settings.
-load_dotenv()
+from dashboard_data import (
+    CACHE_TTL_SECONDS,
+    FRESHNESS_HOURS,
+    INFLATION,
+    UNEMPLOYMENT,
+    DataUnavailable,
+    freshness_status,
+    load_annual,
+    load_countries,
+    load_last_success,
+    summarize_inflation,
+    unemployment_changes,
+    valid_selection,
+)
 
-# Your Week 3 freshness guarantee: older data than this triggers a visible warning.
-FRESHNESS_HOURS = float(os.environ.get("FRESHNESS_HOURS", "24"))
+load_dotenv(Path(__file__).resolve().parents[1] / ".env")
+st.set_page_config(page_title="Small Business Economic Data Assistant", layout="wide")
 
-st.set_page_config(page_title="My BSAD 6153 Project", page_icon=":bar_chart:")
+current_year = datetime.now(timezone.utc).year
+query_errors = (DataUnavailable, psycopg.Error, ValueError)
+country_colors = ["#007C83", "#7866AC"]
 
-
-@st.cache_data(ttl=600)  # Re-check every 10 minutes. Keep the TTL shorter than your sync interval.
-def _query_latest_successful_sync():
-    # Streamlit caches only successful results, never errors, so a brief database
-    # outage doesn't stay on screen for the whole TTL.
-    with psycopg.connect(os.environ["APP_DATABASE_URL"], connect_timeout=10) as conn:
-        # The value goes in as a parameter (%s), never pasted into the SQL text.
-        row = conn.execute(
-            "select max(finished_at) from sync_runs where status = %s", ("success",)
-        ).fetchone()
-    return row[0]
-
-
-def latest_successful_sync():
-    """Return (finished_at, state). state explains what happened, so the page can say it plainly."""
-    if not os.environ.get("APP_DATABASE_URL"):
-        return None, "not_configured"
-    try:
-        return _query_latest_successful_sync(), "ok"
-    except psycopg.errors.UndefinedTable:
-        return None, "no_sync_runs"
-    except psycopg.Error:
-        # Never show the raw error to visitors: it can reveal details about your database.
-        return None, "db_error"
+cached_countries = st.cache_data(ttl=CACHE_TTL_SECONDS, show_spinner=False)(load_countries)
+cached_last_success = st.cache_data(ttl=CACHE_TTL_SECONDS, show_spinner=False)(load_last_success)
+cached_annual = st.cache_data(ttl=CACHE_TTL_SECONDS, show_spinner=False, max_entries=256)(load_annual)
 
 
 def freshness_banner():
-    finished_at, state = latest_successful_sync()
-    if state == "not_configured":
-        st.info("Database not connected yet. Add APP_DATABASE_URL to your .env file (Week 2).")
-    elif state == "no_sync_runs":
-        st.info("No sync history yet. You'll create the sync_runs table in Week 3.")
-    elif state == "db_error":
-        st.warning("The data is unavailable right now. Please try again in a minute.")
-    elif finished_at is None:
-        st.warning("The data has never been synced successfully.")
+    try:
+        last_success = cached_last_success()
+    except query_errors:
+        st.warning("We couldn’t confirm when the source was last checked. Try again shortly.")
+        return
+    status, hours = freshness_status(last_success, datetime.now(timezone.utc))
+    if last_success is None:
+        st.warning("No successful source check has been recorded yet.")
+    elif status == "unknown":
+        st.warning("The last source check time could not be verified.")
     else:
-        hours_old = (datetime.now(timezone.utc) - finished_at).total_seconds() / 3600
-        message = f"Data last updated {finished_at:%Y-%m-%d %H:%M} UTC ({hours_old:.1f} hours ago)."
-        if hours_old > FRESHNESS_HOURS:
-            st.warning("This data may be out of date. " + message)
+        utc = last_success.astimezone(timezone.utc)
+        message = f"Last successful source check: **{utc:%b %d, %Y at %H:%M UTC}** · {hours:.1f} hours ago"
+        if status == "stale":
+            st.warning(f"{message}. Data may be stale. The last successful check was over {FRESHNESS_HOURS} hours ago.")
         else:
-            st.success(message)
+            st.info(message)
+    st.caption("A source check can succeed even when newer annual observations are still unpublished.")
 
 
-def signed_in():
-    """Simple password sign-in for the parts of the site that spend money or take actions.
-
-    The password lives in the APP_PASSWORD environment variable, never in code. Share it
-    with the instructors privately. An alternative is Streamlit's built-in st.login(),
-    which signs people in with an identity provider such as Google; it needs extra setup.
-    """
-    if st.session_state.get("signed_in"):
-        return True
-    expected = os.environ.get("APP_PASSWORD", "")
-    if not expected:
-        st.info("Sign-in isn't set up yet. Add APP_PASSWORD to your environment (Week 5).")
-        return False
-    with st.form("sign_in"):
-        attempt = st.text_input("Password", type="password")
-        if st.form_submit_button("Sign in"):
-            # compare_digest avoids leaking information through timing differences.
-            if hmac.compare_digest(attempt.encode(), expected.encode()):
-                st.session_state["signed_in"] = True
-                st.rerun()
-            else:
-                st.error("That password is incorrect.")
-    return False
+def default_index(codes, preferred, fallback=0):
+    return codes.index(preferred) if preferred in codes else fallback
 
 
-st.title("My BSAD 6153 Project")
-st.caption("Replace this title and caption with what your site helps you decide.")
+def years_for(view, start, end, panel):
+    return panel.slider(
+        "Observation years", min_value=2010, max_value=current_year,
+        value=(start, end), key=f"{view}_years",
+    )
 
+
+def observations_for(indicator, codes, countries, start, end):
+    if not valid_selection(codes, countries, start, end, current_year):
+        st.warning("Choose valid years and a different country for each comparison selector.")
+        return None
+    try:
+        return cached_annual(indicator, codes, start, end)
+    except query_errors:
+        st.error("This view couldn’t load its data. Try again in a moment.")
+        return None
+
+
+def chart(rows, countries, codes, axis_title):
+    records = [
+        {"Year": row.year, "Rate": float(row.value) if row.value is not None else None,
+         "Country": f"{countries[row.country]} ({row.country})"}
+        for row in rows
+    ]
+    labels = [f"{countries[code]} ({code})" for code in codes]
+    base = alt.Chart(alt.Data(values=records)).encode(
+        x=alt.X("Year:O", title="Observation year", sort="ascending", axis=alt.Axis(labelAngle=0)),
+        y=alt.Y("Rate:Q", title=axis_title, scale=alt.Scale(zero=False)),
+        color=alt.Color("Country:N", scale=alt.Scale(domain=labels, range=country_colors[:len(codes)]),
+                        legend=alt.Legend(orient="top", title=None)),
+        tooltip=["Country:N", "Year:O", alt.Tooltip("Rate:Q", title=axis_title, format=".2f")],
+    )
+    line = base.mark_line(invalid="break-paths-filter-domains", strokeWidth=2.5).encode(
+        strokeDash=alt.StrokeDash("Country:N", legend=None,
+                                 scale=alt.Scale(domain=labels, range=[[1, 0], [6, 3]][:len(codes)]))
+    )
+    points = base.mark_point(filled=True, size=60)
+    plot = (line + points).properties(height=320).interactive(bind_x=False, bind_y=True)
+    st.altair_chart(plot, width="stretch")
+
+
+def provenance(rows):
+    dates = sorted({row.retrieved_at.astimezone(timezone.utc).date()
+                    for row in rows if row.retrieved_at is not None})
+    if dates:
+        span = str(dates[0]) if len(dates) == 1 else f"{dates[0]} to {dates[-1]}"
+        st.caption(f"Stored World Bank retrieval dates for this selection: {span} (UTC).")
+
+
+def percent(value):
+    return None if value is None else f"{value:.2f}%"
+
+
+def points(value):
+    return None if value is None else f"{value:+.2f} pp"
+
+
+def inflation_view(countries, codes):
+    st.header("Compare annual inflation")
+    st.caption("Compare consumer-price trends before revisiting supplier, utility, and transport cost assumptions.")
+    if len(codes) < 2:
+        st.info("Inflation comparison requires at least two covered countries.")
+        return
+    left, right, period = st.columns([1, 1, 2])
+    label = lambda code: f"{countries[code]} ({code})"
+    first = left.selectbox("First country", codes, index=default_index(codes, "ARG"), format_func=label)
+    fallback = next(index for index, code in enumerate(codes) if code != first)
+    second = right.selectbox("Second country", codes, index=default_index(codes, "USA", fallback), format_func=label)
+    start, end = years_for("inflation", 2018, 2024, period)
+    rows = observations_for(INFLATION, (first, second), countries, start, end)
+    if rows is None:
+        return
+    shared, summary = summarize_inflation(rows, first, second)
+    requested = end - start + 1
+    if summary is None:
+        st.info(f"Only {len(shared)} of {requested} selected years have rates for both countries. "
+                "At least two shared years are needed to show averages and a gap.")
+    else:
+        first_mean, second_mean, gap = summary
+        cards = st.columns(4)
+        cards[0].metric(f"{countries[first]} average", percent(first_mean), border=True)
+        cards[1].metric(f"{countries[second]} average", percent(second_mean), border=True)
+        cards[2].metric("Gap · first minus second", points(gap), border=True)
+        cards[3].metric("Shared numeric years", f"{len(shared)} / {requested}", border=True)
+        if len(shared) < requested:
+            excluded = ", ".join(str(year) for year in range(start, end + 1) if year not in shared)
+            st.warning(f"Incomplete coverage: averages use {len(shared)} of {requested} selected years. "
+                       f"Excluded from both averages: {excluded}.")
+        st.caption("Averages use the same numeric years for both countries. "
+                   "Each is an average annual rate. The gap is in percentage points (pp).")
+    if any(row.value is not None for row in rows):
+        chart(rows, countries, (first, second), "Consumer-price inflation (%)")
+    else:
+        st.info("No numeric inflation rates are available for these countries and years.")
+    st.dataframe([
+        {"Country": countries[row.country], "Year": row.year, "Inflation": percent(row.value),
+         "Status": row.status, "Shared numeric year": "Yes" if row.year in shared else "No"}
+        for row in rows
+    ], hide_index=True, width="stretch")
+    provenance(rows)
+
+
+def unemployment_view(countries, codes):
+    st.header("Explore historical unemployment")
+    st.caption("Use national labor-market trends as context for reviewing staffing and sales assumptions.")
+    left, period = st.columns([1, 2])
+    country = left.selectbox("Country", codes, index=default_index(codes, "USA"),
+                             format_func=lambda code: f"{countries[code]} ({code})")
+    start, end = years_for("unemployment", 2020, 2025, period)
+    rows = observations_for(UNEMPLOYMENT, (country,), countries, start, end)
+    if rows is None:
+        return
+    changes = unemployment_changes(rows)
+    numeric = [row for row in rows if row.value is not None]
+    if numeric:
+        latest = numeric[-1]
+        cards = st.columns(3)
+        cards[0].metric(f"Latest rate in selection · {latest.year}", percent(latest.value), border=True)
+        cards[1].metric(f"Year-over-year change · {latest.year}",
+                        points(changes[latest.year]) or "Unavailable", border=True)
+        cards[2].metric("Numeric years", f"{len(numeric)} / {end - start + 1}", border=True)
+        chart(rows, countries, (country,), "Unemployment (% of labor force)")
+    else:
+        st.info("No numeric unemployment rates are available for this country and year range.")
+    st.caption("Annual changes are in percentage points and require two consecutive numeric years.")
+    st.dataframe([
+        {"Year": row.year, "Unemployment": percent(row.value), "Annual change": points(changes[row.year]),
+         "Status": row.status} for row in rows
+    ], hide_index=True, width="stretch")
+    provenance(rows)
+
+
+st.title("Small Business Economic Data Assistant")
+st.write("Compare annual inflation and unemployment to decide which operating-budget assumptions to review.")
 freshness_banner()
 
-st.header("Data")
-st.write("Your Week 4 views go here: at least two views that answer your own questions.")
+try:
+    countries = cached_countries()
+except query_errors:
+    countries = {}
+    st.error("Country data couldn’t load. Try again in a moment.")
+else:
+    if not countries:
+        st.info("No covered countries are available yet.")
 
-st.header("Assistant")
-if signed_in():
-    st.write("Your Week 5 chatbot goes here, and your Week 6 agent after it.")
-    if st.button("Sign out"):
-        st.session_state["signed_in"] = False
-        st.rerun()
+if countries:
+    inflation_tab, unemployment_tab = st.tabs(["Inflation comparison", "Unemployment trends"])
+    with inflation_tab:
+        inflation_view(countries, list(countries))
+    with unemployment_tab:
+        unemployment_view(countries, list(countries))
 
-with st.expander("About this site"):
-    st.write(
-        "A student project for BSAD 6153 AI Implementations at Newman University. "
-        "Say what the data is, where it comes from (with the attribution your API requires), "
-        "and how often it's updated. On Render's free tier the site sleeps when idle, "
-        "so the first visit can take about a minute."
+with st.expander("About this data"):
+    st.markdown(
+        """
+**Source:** The World Bank: World Development Indicators: IMF; ILO/ILOSTAT;
+national statistical organizations/central banks; OECD; World Bank estimates.
+
+[Consumer-price inflation](https://data.worldbank.org/indicator/FP.CPI.TOTL.ZG) ·
+[Modeled unemployment](https://data.worldbank.org/indicator/SL.UEM.TOTL.ZS) ·
+[CC BY 4.0 and World Bank license terms](https://datacatalog.worldbank.org/public-licenses) ·
+[Dataset terms and third-party exceptions](https://www.worldbank.org/ext/en/legal/terms-conditions/datasets)
+
+These are annual national figures for selected countries. Publication lags, revisions,
+missing years, and differences in measurement can affect comparisons. Use your actual
+expenses, local hiring conditions, and sales data before changing a business plan.
+The World Bank and original providers do not endorse this project.
+
+The source check is scheduled about every eight hours. On Render’s free tier, the
+service can sleep when idle, so the first visit may take about a minute.
+"""
     )
