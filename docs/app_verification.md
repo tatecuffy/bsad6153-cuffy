@@ -133,8 +133,8 @@ ORDER BY relation;
 | `public.sync_runs` | true | false | false | false | false |
 
 These results confirm the inspected database privileges for `app_reader` on
-all four project tables. **Deployed credential verification is pending.**
-The Render credential's identity and permissions still need to be verified.
+all four project tables at the November 28 checkpoint. The December 2
+repeat checks are recorded below.
 
 ## Freshness timestamp
 
@@ -162,14 +162,110 @@ inflation, consecutive-year unemployment changes, chart behavior, freshness
 and caching, error recovery, and the local About section. The dated results
 above record the specific activities Tate reported performing.
 
+## December 2 personal public deployment verification
+
+Tate personally verified the [public Render site](https://bsad6153-project-oks8.onrender.com)
+on December 2, 2026. The Free service deployed from `main` at
+[`dae04a3`](https://github.com/tatecuffy/bsad6153-cuffy/commit/dae04a3)
+in 1 minute 22 seconds. Tate copied the existing local `APP_DATABASE_URL`
+directly into Render and ran the reader checks below against that same
+connection locally.
+
+| Deployed website check | Tate’s observed result |
+| --- | --- |
+| Argentina vs. United States inflation, 2018–2024 | 86.29% vs. 3.61%, +82.69 pp, 7/7 shared years. |
+| Canada vs. United States inflation, 2018–2024 | 3.06% vs. 3.61%, −0.55 pp, 7/7 shared years. |
+| Canada vs. United States inflation, 2018–2026 | Same averages, 7/9 shared years. The coverage warning excluded 2025 and 2026. |
+| Canada vs. United States inflation, 2025–2026 | 0/2 shared years. The site withheld the averages and gap. |
+| United States unemployment, 2020–2025 | 4.20%, +0.18 pp, 6/6 numeric years. |
+| Japan unemployment, 2020–2025 | 2.45%, −0.05 pp, 6/6 numeric years. |
+| Duplicate country prevention | Selecting the United States first changed the second selection to Argentina. The United States was absent from the visible end of the second dropdown. |
+| About | Displayed source attribution, licensing, limitations, and hosting information. |
+| Mobile emulation | The unemployment controls were readable and the metrics stacked vertically. |
+| Keyboard | Changed the country without using a mouse. |
+| Freshness | The site displayed December 2 at 05:49 UTC. Supabase recorded success at 05:49:21.306076 UTC with 0 inserted, 0 updated, and 960 unchanged observations. |
+
+| Reader check | Tate’s observed result |
+| --- | --- |
+| `check_db.py --app` | Authenticated as `app_reader` and selected from all four tables. Counts were 20 countries, 3 indicators, 960 observations, and 23 sync runs. |
+| `check_db.py --app --verify-permissions` | Both guarded zero-row probes on `public.observations`, INSERT and DELETE, were denied with SQLSTATE `42501`. |
+| Supabase SELECT-only privilege query above | `countries`, `indicators`, `observations`, and `sync_runs` all allowed SELECT and denied INSERT, UPDATE, DELETE, and TRUNCATE for `app_reader`. |
+
+Tate personally accessed and tested the public HTTPS site while signed
+out using Microsoft Edge InPrivate. The site uses Render's free
+`onrender.com` subdomain, with no custom domain configured.
+
+The peer-review fixes’ 42 offline Python tests, YAML
+validation, and isolated PGlite checks were performed by Codex and are
+recorded in the [AI review log](ai_review_log.md#peer-review-follow-up--december-2-2026).
+
+## Sync schedule observations
+
+Codex inspected the active GitHub Actions workflow and its recorded run
+history. The workflow targets 00:17, 08:17, and 16:17 UTC on `main`. Recent
+scheduled successes started at Nov 29 16:56, Nov 30 08:19, Dec 1 06:52,
+and Dec 2 05:47 UTC. The gaps were about 15 h 23 min, 22 h 33 min, and
+22 h 55 min. Those runs completed in under three minutes, and no
+intervening scheduled failures were visible in that window. The timing
+gap is visible in Actions before Supabase records completion. GitHub
+documents that schedule events can be delayed or dropped. The cause of
+these specific gaps and the cron slots associated with off-schedule runs
+remain unconfirmed. The eight-hour cadence is a target.
+[Actions history](https://github.com/tatecuffy/bsad6153-cuffy/actions/workflows/sync.yml)
+· [GitHub scheduling documentation](https://docs.github.com/en/actions/how-tos/troubleshoot-workflows#scheduled-workflows-running-at-unexpected-times)
+
+## Part E single-country inflation improvement
+
+On December 2, Tate reported that his timed operating-expense task required
+a second country even though his decision concerned only U.S. inflation.
+He requested a single-country mode while keeping the existing comparison.
+
+The local implementation adds a single-country selector and year range.
+It shows the latest numeric rate within the range, its observation year,
+the change from the immediately preceding selected year when both are
+numeric, and numeric-year coverage. The chart and observation table retain
+missing-data distinctions. Two-country comparison remains the default when
+two countries are available.
+
+Codex ran the full offline Python suite on December 2. All 44 tests passed,
+including 12 dashboard tests. Streamlit AppTest with synthetic data checked
+the single-country query arguments, latest rate and year, change from zero,
+partial and zero coverage, missing statuses, chart and table rendering, and
+switching back to comparison. The existing suite continued to cover
+matched-year calculations, duplicate prevention, reader checks, parameter
+binding, and freshness.
+
+### Personal local checks on December 2
+
+Tate personally ran all four checks below and reported that each passed.
+
+| Check | Tate’s observed result |
+| --- | --- |
+| Single-country analysis, United States, 2022–2025 | One country selector. Latest rate 2.95% in 2024, year-over-year change −1.17 pp, and 3/4 numeric years. The incomplete coverage warning, chart, and table displayed correctly. 2025 was reported without a value. |
+| Missing numeric data, United States, 2025–2026 | Latest rate and annual change were unavailable. Coverage was 0/2, and the missing-data message displayed. 2025 was reported without a value. 2026 had no observation returned. |
+| Two-country comparison, Argentina and United States, 2018–2024 | 86.29% and 3.61%, respectively, with a +82.69 pp gap and 7/7 shared years. The chart and observation table displayed correctly. |
+| Duplicate-country prevention | Changing the first country from Argentina to the United States automatically changed the second selection. The United States was excluded from the second dropdown. |
+
+### Unrounded calculation check
+
+Codex read the two stored World Bank observations through the existing
+`app_reader` connection and ran the application’s annual-change calculation.
+The 2023 U.S. change is `4.11633838374487 − 8.00279982052121 =
+−3.88646143677634` percentage points. The app rounds the change to
+**−3.89 pp** for display. The input rates are 2023 and 2022, respectively.
+Deployment and verification of the new mode on Render remain pending.
+
 ## Remaining Milestone 4 evidence
 
-- Public deployment from `main`, HTTPS and custom-domain status, signed-out
-  website checks, and deployed Render credential verification.
-- Peer review with Antonia Henao Trujillo and responses to feedback.
-- Two genuine timed website uses, baseline comparison, and an improvement
-  based on those uses.
-- The separate ungrounded golden-question evaluation, screencast, and final
-  Canvas submission.
+- Confirm the Canvas discussion contains the repository and PR links.
+  The [GitHub peer review and replies](peer_review.md) are recorded.
+- Tate reported completing two genuine timed website uses and comparing
+  them with his baselines. Under AIAS Level 1, Tate enters his own results
+  in the usage log. Public deployment and verification of the
+  single-country improvement remain pending.
+- Record the five-question ungrounded evaluation, including the exact
+  answers, dated references, and verdicts.
+- Record the 4–6 minute screencast, verify viewer access and evidence
+  links, and submit the required materials in Canvas.
 
 See the [code tour](code_tour.md) for the relevant code and the [existing reader permission procedure](schema.md#milestone-3-part-a-access-verification).

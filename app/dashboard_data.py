@@ -119,7 +119,7 @@ def summarize_inflation(rows, first, second):
     return shared, (first_mean, second_mean, first_mean - second_mean)
 
 
-def unemployment_changes(rows):
+def annual_changes(rows):
     values = {row.year: row.value for row in rows}
     changes = {}
     for year, value in values.items():
