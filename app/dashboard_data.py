@@ -1,5 +1,6 @@
 """Read-only queries and calculations for the public dashboard."""
 
+import math
 import os
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -9,7 +10,7 @@ from decimal import Decimal
 import psycopg
 
 CACHE_TTL_SECONDS = 600
-FRESHNESS_HOURS = 24
+DEFAULT_FRESHNESS_HOURS = 24
 INFLATION = "FP.CPI.TOTL.ZG"
 UNEMPLOYMENT = "SL.UEM.TOTL.ZS"
 
@@ -88,13 +89,24 @@ def load_annual(indicator, codes, start, end):
     return [Observation(*row) for row in rows]
 
 
-def freshness_status(last_success, now):
+def configured_freshness_hours():
+    raw_value = os.environ.get("FRESHNESS_HOURS")
+    if raw_value is None:
+        return DEFAULT_FRESHNESS_HOURS
+    try:
+        hours = float(raw_value)
+    except ValueError:
+        return DEFAULT_FRESHNESS_HOURS
+    return hours if math.isfinite(hours) and hours > 0 else DEFAULT_FRESHNESS_HOURS
+
+
+def freshness_status(last_success, now, threshold_hours=DEFAULT_FRESHNESS_HOURS):
     if last_success is None:
         return "unknown", None
     hours = (now - last_success).total_seconds() / 3600
     if hours < 0:
         return "unknown", None
-    return ("stale" if hours > FRESHNESS_HOURS else "current"), hours
+    return ("stale" if hours > threshold_hours else "current"), hours
 
 
 def summarize_inflation(rows, first, second):

@@ -10,10 +10,10 @@ from dotenv import load_dotenv
 
 from dashboard_data import (
     CACHE_TTL_SECONDS,
-    FRESHNESS_HOURS,
     INFLATION,
     UNEMPLOYMENT,
     DataUnavailable,
+    configured_freshness_hours,
     freshness_status,
     load_annual,
     load_countries,
@@ -41,7 +41,8 @@ def freshness_banner():
     except query_errors:
         st.warning("We couldn’t confirm when the source was last checked. Try again shortly.")
         return
-    status, hours = freshness_status(last_success, datetime.now(timezone.utc))
+    threshold_hours = configured_freshness_hours()
+    status, hours = freshness_status(last_success, datetime.now(timezone.utc), threshold_hours)
     if last_success is None:
         st.warning("No successful source check has been recorded yet.")
     elif status == "unknown":
@@ -50,7 +51,7 @@ def freshness_banner():
         utc = last_success.astimezone(timezone.utc)
         message = f"Last successful source check: **{utc:%b %d, %Y at %H:%M UTC}** · {hours:.1f} hours ago"
         if status == "stale":
-            st.warning(f"{message}. Data may be stale. The last successful check was over {FRESHNESS_HOURS} hours ago.")
+            st.warning(f"{message}. Data may be stale. The last successful check was over {threshold_hours:g} hours ago.")
         else:
             st.info(message)
     st.caption("A source check can succeed even when newer annual observations are still unpublished.")
@@ -126,8 +127,11 @@ def inflation_view(countries, codes):
     left, right, period = st.columns([1, 1, 2])
     label = lambda code: f"{countries[code]} ({code})"
     first = left.selectbox("First country", codes, index=default_index(codes, "ARG"), format_func=label)
-    fallback = next(index for index, code in enumerate(codes) if code != first)
-    second = right.selectbox("Second country", codes, index=default_index(codes, "USA", fallback), format_func=label)
+    second_codes = [code for code in codes if code != first]
+    second_key = "inflation_second_country"
+    if st.session_state.get(second_key) not in second_codes:
+        st.session_state[second_key] = second_codes[default_index(second_codes, "USA")]
+    second = right.selectbox("Second country", second_codes, key=second_key, format_func=label)
     start, end = years_for("inflation", 2018, 2024, period)
     rows = observations_for(INFLATION, (first, second), countries, start, end)
     if rows is None:

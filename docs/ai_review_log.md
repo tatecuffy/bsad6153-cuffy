@@ -135,3 +135,30 @@ seconds. Tate approved the nine local [code-tour claims](code_tour.md) based
 on the combined evidence. The [verification record](app_verification.md)
 lists those results and the evidence still pending for deployment, peer
 review, timed website use, and final submission.
+
+### Peer review follow-up — December 2, 2026
+
+**Direct and decide.** Tate agreed with all three of Antonia's findings on
+[PR #7](https://github.com/tatecuffy/bsad6153-cuffy/pull/7) and approved the
+local changes and tests. Codex inspected the application, Render blueprint,
+and existing tests. It made the freshness threshold configurable with a
+24-hour default, removed the two unused Render secret prompts, and filtered
+the second inflation selector while preserving valid selections and the
+duplicate check. The [peer review record](peer_review.md) links each decision
+to its GitHub comment.
+
+**Verify.** Codex ran all 42 offline Python tests, including 10 dashboard
+tests. Tests covered the six-hour boundary and warning text, invalid and
+missing settings, both views with the unused variables unset, and dropdown
+defaults, selection preservation, fallback, and duplicate validation.
+PyYAML parsed the Render blueprint and confirmed that the private
+`APP_DATABASE_URL` entry is its only secret prompt. The isolated PGlite
+check passed migration, revision, unchanged rerun, rollback, and
+reader-visible history checks. The first sandboxed Python run stalled
+opening a local loopback socket for Streamlit AppTest. The approved rerun
+outside the sandbox completed successfully.
+
+These checks used offline fixtures or an in-memory database. Live Supabase
+and Render verification and Tate's personal verification of these changes
+are pending. GitHub replies remain drafts. Exclude `.venv-old/` and
+`CODEX_HANDOVER.md` from future commits.

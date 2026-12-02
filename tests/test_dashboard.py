@@ -1,6 +1,7 @@
 """Offline dashboard tests. All observations in this file are synthetic."""
 
 import json
+import os
 import sys
 import unittest
 from datetime import datetime, timedelta, timezone
@@ -66,6 +67,25 @@ class DashboardDataTests(unittest.TestCase):
         )[0], "stale")
         self.assertEqual(data.freshness_status(NOW + timedelta(seconds=1), NOW)[0], "unknown")
 
+    def test_configured_freshness_threshold(self):
+        with patch.dict(os.environ):
+            os.environ.pop("FRESHNESS_HOURS", None)
+            self.assertEqual(data.configured_freshness_hours(), 24)
+            for value in ("", "invalid", "0", "-1", "inf", "nan"):
+                with self.subTest(value=value):
+                    os.environ["FRESHNESS_HOURS"] = value
+                    self.assertEqual(data.configured_freshness_hours(), 24)
+            os.environ["FRESHNESS_HOURS"] = "6.5"
+            self.assertEqual(data.configured_freshness_hours(), 6.5)
+            os.environ["FRESHNESS_HOURS"] = "6"
+            threshold = data.configured_freshness_hours()
+            self.assertEqual(data.freshness_status(
+                NOW - timedelta(hours=6), NOW, threshold
+            ), ("current", 6))
+            self.assertEqual(data.freshness_status(
+                NOW - timedelta(hours=6, seconds=1), NOW, threshold
+            )[0], "stale")
+
     @patch.dict("os.environ", {"APP_DATABASE_URL": "synthetic-test-dsn"})
     @patch.object(data.psycopg, "connect")
     def test_reader_rejects_other_roles_and_binds_annual_filters(self, connect):
@@ -129,10 +149,40 @@ class StreamlitDashboardTests(unittest.TestCase):
         self.assertFalse(app.exception)
         self.assertFalse(any(metric.label.endswith("average") for metric in app.metric))
         self.assertEqual(self.calls[-1], (data.INFLATION, ("ARG", "USA"), 2018, 2018))
-        app.selectbox[1].select("ARG").run()
-        self.assertFalse(app.exception)
-        self.assertTrue(any("different country" in message.value for message in app.warning))
         self.assertEqual(len(self.calls), 4)
+
+    def test_dashboard_without_unused_secrets_uses_configured_freshness_warning(self):
+        checked_at = datetime.now(timezone.utc) - timedelta(hours=7)
+        with patch.dict(os.environ, {"FRESHNESS_HOURS": "6"}):
+            os.environ.pop("ANTHROPIC_API_KEY", None)
+            os.environ.pop("APP_PASSWORD", None)
+            with patch.object(data, "load_last_success", lambda: checked_at):
+                app = self.app.run()
+                self.assertFalse(app.exception)
+                self.assertEqual(len(app.dataframe), 2)
+                self.assertTrue(any("over 6 hours" in message.value for message in app.warning))
+                os.environ["FRESHNESS_HOURS"] = "invalid"
+                app.run()
+                self.assertFalse(any("Data may be stale" in message.value for message in app.warning))
+                self.assertTrue(any("Last successful source check" in message.value for message in app.info))
+
+    def test_inflation_second_country_excludes_first_and_preserves_valid_selection(self):
+        app = self.app.run()
+        key = "inflation_second_country"
+        self.assertEqual(app.selectbox[0].value, "ARG")
+        self.assertEqual(app.selectbox(key=key).value, "USA")
+        self.assertNotIn("Argentina (ARG)", app.selectbox(key=key).options)
+
+        app.selectbox[0].select("JPN").run()
+        self.assertEqual(app.selectbox(key=key).value, "USA")
+        self.assertNotIn("Japan (JPN)", app.selectbox(key=key).options)
+
+        app.selectbox[0].select("USA").run()
+        self.assertFalse(app.exception)
+        self.assertEqual(app.selectbox(key=key).value, "ARG")
+        self.assertNotIn("United States (USA)", app.selectbox(key=key).options)
+        self.assertFalse(any("different country" in message.value for message in app.warning))
+        self.assertEqual(self.calls[-1], (data.INFLATION, ("USA", "ARG"), 2018, 2024))
 
     def test_database_errors_are_friendly(self):
         def unavailable():
