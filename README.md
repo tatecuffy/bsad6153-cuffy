@@ -2,7 +2,7 @@
 
 **Student:** Tate Cuffy
 **My decision:** Should a small business review its operating budget based on changing economic conditions?
-**Website:** Local Milestone 4 preview. Public URL pending.
+**Website:** [Small Business Economic Data Assistant](https://bsad6153-project-oks8.onrender.com)
 
 This eight-week project is building toward a complete AI system. Milestone 3
 adds scheduled World Bank sync, read-only database access, run history, a data
@@ -62,8 +62,8 @@ every command before you approve it, and keep auto-approve off.
 |---|---|---|---|
 | `DATABASE_URL` (owner) | `.env` | **never** | Actions secret |
 | `APP_DATABASE_URL` (read-only) | `.env` | environment setting | if your checks need it |
-| `AGENT_DATABASE_URL` | `.env` | environment setting | no |
-| LLM key, `APP_PASSWORD` | `.env` | environment setting | no |
+| `AGENT_DATABASE_URL` | `.env` | no for Milestone 4 | no |
+| LLM key, `APP_PASSWORD` | `.env` | no for Milestone 4 | no |
 | Data API key | `.env` | no | Actions secret |
 
 `.env.example` lists the names only. If a secret ever leaks, revoke or rotate it first, then tell the instructor.
@@ -72,16 +72,27 @@ every command before you approve it, and keep auto-approve off.
 
 ## Deploying on Render (Week 4)
 
+On December 2, 2026, Tate verified the [public Render deployment](https://bsad6153-project-oks8.onrender.com)
+on the Free plan, from `main` at `dae04a3`. The deployment took 1 minute
+22 seconds. Tate accessed and tested the public HTTPS site while signed
+out using Microsoft Edge InPrivate. The site uses Render's free
+`onrender.com` subdomain, with no custom domain configured.
+See the [deployment and reader checks](docs/app_verification.md#december-2-personal-public-deployment-verification).
+
 1. Claim your free domain through the GitHub Student Developer Pack.
 2. In Render, choose **New &gt; Blueprint**, pick this repository and its `main`
    branch, and configure the dashboard's reader credential privately.
    (`render.yaml` describes the service.) Or create a **Web Service** by hand with:
    - Build command: `pip install -r requirements.txt`
    - Start command: `streamlit run app/streamlit_app.py --server.port $PORT --server.address 0.0.0.0 --server.headless true`
-   - Environment variables for the dashboard: `PYTHON_VERSION=3.12.4` and `APP_DATABASE_URL`
+   - Environment variables for the dashboard: `PYTHON_VERSION=3.12.4`, `FRESHNESS_HOURS=24`, and the private `APP_DATABASE_URL` for `app_reader`
 3. Under **Settings &gt; Custom Domains**, add your domain, then add the DNS records Render shows you at your
    registrar. Ask your agent to explain each record before you add it. HTTPS turns on automatically.
 4. Free services can sleep when idle. The dashboard explains the possible cold start.
+
+The sync workflow targets 00:17, 08:17, and 16:17 UTC. Recent recorded runs
+were farther apart, with gaps near 23 hours. The cause of the irregular
+timing remains unconfirmed. See the [operational evidence](docs/app_verification.md#sync-schedule-observations).
 
 ---
 
@@ -153,11 +164,18 @@ nor a website password.
 .venv/Scripts/python.exe -B -m streamlit run app/streamlit_app.py --server.address 127.0.0.1
 ```
 
-Open the local URL printed in the terminal. In **Inflation comparison**, select
-two distinct countries and an inclusive year range. The coverage card and table
-show which years the averages use. In **Unemployment trends**, select a country
-and period, then inspect the chart and the percentage-point changes in the
-table. Press Ctrl+C to stop the preview.
+Open the local URL printed in the terminal. In **Inflation**, choose an analysis mode.
+
+- **Single-country analysis** takes one country and an inclusive year range. It shows
+  the latest available rate and observation year, consecutive-year change, numeric-year
+  coverage, a trend chart, and an observation table with missing-data statuses.
+- **Two-country comparison** is the default when two countries are available.
+  Select two distinct countries and a year range to see matched-year averages,
+  the percentage-point gap, and shared-year coverage.
+
+In **Unemployment trends**, select a country and period to inspect the chart
+and percentage-point changes. Press Ctrl+C to stop the preview. The new
+single-country mode is awaiting deployment to the public site.
 
 Run the offline tests with `.venv/Scripts/python.exe -B -m unittest discover -s tests -v`.
 See the [approved specification](docs/app_spec.md) and

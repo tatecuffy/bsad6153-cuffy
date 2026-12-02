@@ -13,13 +13,13 @@ from dashboard_data import (
     INFLATION,
     UNEMPLOYMENT,
     DataUnavailable,
+    annual_changes,
     configured_freshness_hours,
     freshness_status,
     load_annual,
     load_countries,
     load_last_success,
     summarize_inflation,
-    unemployment_changes,
     valid_selection,
 )
 
@@ -119,8 +119,52 @@ def points(value):
 
 
 def inflation_view(countries, codes):
-    st.header("Compare annual inflation")
-    st.caption("Compare consumer-price trends before revisiting supplier, utility, and transport cost assumptions.")
+    st.header("Explore annual inflation")
+    st.caption("Review consumer-price trends before revisiting supplier, utility, and transport cost assumptions.")
+    modes = ("Two-country comparison", "Single-country analysis")
+    mode = st.radio("Inflation analysis mode", modes, index=0 if len(codes) >= 2 else 1,
+                    horizontal=True, key="inflation_mode")
+    if mode == "Single-country analysis":
+        single_country_inflation(countries, codes)
+    else:
+        compare_inflation(countries, codes)
+
+
+def single_country_inflation(countries, codes):
+    left, period = st.columns([1, 2])
+    country = left.selectbox("Inflation country", codes, index=default_index(codes, "USA"),
+                             format_func=lambda code: f"{countries[code]} ({code})")
+    start, end = years_for("single_inflation", 2018, 2024, period)
+    rows = observations_for(INFLATION, (country,), countries, start, end)
+    if rows is None:
+        return
+    changes = annual_changes(rows)
+    numeric = [row for row in rows if row.value is not None]
+    latest = numeric[-1] if numeric else None
+    requested = end - start + 1
+    cards = st.columns(3)
+    cards[0].metric(f"Latest inflation rate · {latest.year}" if latest else "Latest inflation rate",
+                    percent(latest.value) if latest else "Unavailable", border=True)
+    cards[1].metric(f"Year-over-year change · {latest.year}" if latest else "Year-over-year change",
+                    (points(changes[latest.year]) or "Unavailable") if latest else "Unavailable",
+                    border=True)
+    cards[2].metric("Numeric years", f"{len(numeric)} / {requested}", border=True)
+    if numeric:
+        if len(numeric) < requested:
+            st.warning(f"Incomplete coverage: {len(numeric)} of {requested} selected years have a numeric inflation rate.")
+        chart(rows, countries, (country,), "Consumer-price inflation (%)")
+    else:
+        st.info("No numeric inflation rates are available for this country and year range.")
+    st.caption("Annual changes are in percentage points and require numeric rates for two consecutive selected years. "
+               "The table distinguishes missing observations from observations reported without a value.")
+    st.dataframe([
+        {"Year": row.year, "Inflation": percent(row.value), "Annual change": points(changes[row.year]),
+         "Status": row.status} for row in rows
+    ], hide_index=True, width="stretch")
+    provenance(rows)
+
+
+def compare_inflation(countries, codes):
     if len(codes) < 2:
         st.info("Inflation comparison requires at least two covered countries.")
         return
@@ -176,7 +220,7 @@ def unemployment_view(countries, codes):
     rows = observations_for(UNEMPLOYMENT, (country,), countries, start, end)
     if rows is None:
         return
-    changes = unemployment_changes(rows)
+    changes = annual_changes(rows)
     numeric = [row for row in rows if row.value is not None]
     if numeric:
         latest = numeric[-1]
@@ -210,7 +254,7 @@ else:
         st.info("No covered countries are available yet.")
 
 if countries:
-    inflation_tab, unemployment_tab = st.tabs(["Inflation comparison", "Unemployment trends"])
+    inflation_tab, unemployment_tab = st.tabs(["Inflation", "Unemployment trends"])
     with inflation_tab:
         inflation_view(countries, list(countries))
     with unemployment_tab:

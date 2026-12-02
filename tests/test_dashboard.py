@@ -51,7 +51,7 @@ class DashboardDataTests(unittest.TestCase):
 
     def test_unemployment_changes_only_when_consecutive_rates_exist(self):
         rows = synthetic_annual(data.UNEMPLOYMENT, ("USA",), 2020, 2024)
-        self.assertEqual(data.unemployment_changes(rows), {
+        self.assertEqual(data.annual_changes(rows), {
             2020: None, 2021: None, 2022: None, 2023: Decimal("1"), 2024: None,
         })
 
@@ -183,6 +183,48 @@ class StreamlitDashboardTests(unittest.TestCase):
         self.assertNotIn("United States (USA)", app.selectbox(key=key).options)
         self.assertFalse(any("different country" in message.value for message in app.warning))
         self.assertEqual(self.calls[-1], (data.INFLATION, ("USA", "ARG"), 2018, 2024))
+
+    def test_single_country_inflation_shows_latest_consecutive_change_and_missing_years(self):
+        app = self.app.run()
+        app.radio(key="inflation_mode").set_value("Single-country analysis").run()
+        self.assertFalse(app.exception)
+        self.assertEqual(len(app.selectbox), 2)  # One inflation and one unemployment selector.
+        self.assertEqual(self.calls[-1], (data.INFLATION, ("USA",), 2018, 2024))
+        metrics = {metric.label: metric.value for metric in app.metric[:3]}
+        self.assertEqual(metrics["Latest inflation rate · 2019"], "3.00%")
+        self.assertEqual(metrics["Year-over-year change · 2019"], "+3.00 pp")
+        self.assertEqual(metrics["Numeric years"], "2 / 7")
+        self.assertTrue(any("2 of 7" in warning.value for warning in app.warning))
+        self.assertEqual(len(app.get("vega_lite_chart")), 2)
+        table = app.dataframe[0].value.set_index("Year")
+        self.assertEqual(table.loc[2018, "Inflation"], "0.00%")
+        self.assertEqual(table.loc[2020, "Status"], "Reported without a value")
+        self.assertEqual(table.loc[2021, "Status"], "No observation returned")
+        self.assertTrue(table["Annual change"].isna().loc[2020])
+
+        app.radio(key="inflation_mode").set_value("Two-country comparison").run()
+        self.assertFalse(app.exception)
+        self.assertEqual(app.selectbox[0].value, "ARG")
+        self.assertEqual(app.selectbox[1].value, "USA")
+        self.assertTrue(any(metric.label == "Gap · first minus second" for metric in app.metric))
+
+    def test_single_country_inflation_handles_unavailable_changes_and_empty_ranges(self):
+        app = self.app.run()
+        app.radio(key="inflation_mode").set_value("Single-country analysis").run()
+        slider = "single_inflation_years"
+        app.slider(key=slider).set_value((2019, 2020)).run()
+        metrics = {metric.label: metric.value for metric in app.metric[:3]}
+        self.assertEqual(metrics["Latest inflation rate · 2019"], "3.00%")
+        self.assertEqual(metrics["Year-over-year change · 2019"], "Unavailable")
+
+        app.slider(key=slider).set_value((2020, 2021)).run()
+        self.assertFalse(app.exception)
+        metrics = {metric.label: metric.value for metric in app.metric[:3]}
+        self.assertEqual(metrics["Latest inflation rate"], "Unavailable")
+        self.assertEqual(metrics["Numeric years"], "0 / 2")
+        self.assertTrue(any("No numeric inflation rates" in message.value for message in app.info))
+        self.assertEqual(len(app.get("vega_lite_chart")), 1)  # Unemployment only.
+        self.assertEqual(len(app.dataframe[0].value), 2)
 
     def test_database_errors_are_friendly(self):
         def unavailable():

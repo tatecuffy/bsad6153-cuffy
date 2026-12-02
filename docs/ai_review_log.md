@@ -158,7 +158,46 @@ reader-visible history checks. The first sandboxed Python run stalled
 opening a local loopback socket for Streamlit AppTest. The approved rerun
 outside the sandbox completed successfully.
 
-These checks used offline fixtures or an in-memory database. Live Supabase
-and Render verification and Tate's personal verification of these changes
-are pending. GitHub replies remain drafts. Exclude `.venv-old/` and
-`CODEX_HANDOVER.md` from future commits.
+These checks used offline fixtures or an in-memory database. The approved
+replies were published and are linked in the [peer review record](peer_review.md).
+Exclude `.venv-old/` and `CODEX_HANDOVER.md` from future commits.
+
+### Personal deployment verification — December 2, 2026
+
+Tate deployed `main` at `dae04a3` on Render Free in 1 minute 22 seconds.
+He supplied the public URL and reported personally checking both dashboard
+views, country and year filters, missing-data behavior, duplicate prevention,
+About, browser-emulated mobile unemployment layout, keyboard country
+selection, and freshness against Supabase.
+
+Tate copied the existing local reader connection into Render. He personally
+ran the local reader and write-denial checks using that connection and
+executed the SELECT-only Supabase privilege query. He reported successful
+reads on four tables, SQLSTATE `42501` for the guarded INSERT and DELETE
+probes, and no write privileges on the four project tables. Codex recorded
+these results from Tate's report.
+
+Codex separately inspected the Actions schedule and run history. Recent
+successful syncs were spaced farther apart than the eight-hour target. The
+cause remains unconfirmed. See the [deployment evidence and schedule observations](app_verification.md#december-2-personal-public-deployment-verification).
+
+### Part E single-country inflation improvement — December 2, 2026
+
+Tate personally operated the deployed website for two timed uses, measured
+the durations, rated his confidence, and interpreted the findings. He
+identified the need to review one country's inflation without selecting a
+second country and directed Codex to implement that option. The AIAS Level 1
+usage log remains Tate's own record.
+
+Codex added the single-country mode and reused the existing read-only
+annual query and consecutive-year calculation. Both modes use the existing
+validation, cache, and missing-data statuses. Codex added two Streamlit
+AppTest cases. Early test assertions mixed metrics from both tabs and
+assumed a missing table value would remain Python `None`. After the
+assertions were corrected, all 44 offline tests passed. See the
+[verification record](app_verification.md#part-e-single-country-inflation-improvement)
+for the automated coverage. Tate reported passing four local checks covering
+single-country results, an all-missing range, two-country comparison, and
+duplicate prevention. Codex separately reran all 44 offline tests and
+verified the displayed −3.89 pp U.S. inflation change for 2023 from the
+unrounded values read through `app_reader`. Public deployment remains pending.
