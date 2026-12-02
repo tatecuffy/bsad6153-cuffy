@@ -2,12 +2,13 @@
 
 **Student:** Tate Cuffy
 **My decision:** Should a small business review its operating budget based on changing economic conditions?
-**Website:** &lt;your domain, from Week 4&gt;
+**Website:** Local Milestone 4 preview. Public URL pending.
 
 This eight-week project is building toward a complete AI system. Milestone 3
 adds scheduled World Bank sync, read-only database access, run history, a data
-quality audit, and golden-question SQL references. The Streamlit starter has a
-freshness banner. Public dashboard views, a chatbot, and an agent remain future work.
+quality audit, and golden-question SQL references. Milestone 4 adds an
+interactive inflation comparison and historical unemployment dashboard with
+a freshness banner.
 
 ---
 
@@ -30,7 +31,7 @@ every command before you approve it, and keep auto-approve off.
 3. **Install the packages:** `pip install -r requirements.txt`
 4. **Create your secrets file:** copy `.env.example` to `.env`, and put a fake value on the `TEST_SECRET=` line.
 5. **Check everything:** `python scripts/check_setup.py` should end with `Setup OK`.
-6. **Try the website:** `streamlit run app/streamlit_app.py` opens it in your browser. Press Ctrl+C to stop it.
+6. **Try the website:** Follow the Milestone 4 instructions below to connect the dashboard to Supabase.
 
 ### Working with your AI agent
 
@@ -72,14 +73,15 @@ every command before you approve it, and keep auto-approve off.
 ## Deploying on Render (Week 4)
 
 1. Claim your free domain through the GitHub Student Developer Pack.
-2. In Render, choose **New &gt; Blueprint**, pick this repository, and enter each secret when asked.
+2. In Render, choose **New &gt; Blueprint**, pick this repository and its `main`
+   branch, and configure the dashboard's reader credential privately.
    (`render.yaml` describes the service.) Or create a **Web Service** by hand with:
    - Build command: `pip install -r requirements.txt`
    - Start command: `streamlit run app/streamlit_app.py --server.port $PORT --server.address 0.0.0.0 --server.headless true`
-   - Environment variables: `PYTHON_VERSION=3.12.4`, `APP_DATABASE_URL`, and later your LLM key and `APP_PASSWORD`
+   - Environment variables for the dashboard: `PYTHON_VERSION=3.12.4` and `APP_DATABASE_URL`
 3. Under **Settings &gt; Custom Domains**, add your domain, then add the DNS records Render shows you at your
    registrar. Ask your agent to explain each record before you add it. HTTPS turns on automatically.
-4. Free services sleep when idle and take about a minute to wake. Say so on your site.
+4. Free services can sleep when idle. The dashboard explains the possible cold start.
 
 ---
 
@@ -137,6 +139,29 @@ decisions grounded in evidence and actual business costs.
 ## How to run this project
 
 <!-- Keep this current: how to run the sync, the website, and the evaluations. -->
+
+### Milestone 4 dashboard preview
+
+From the repository root, install the pinned dependencies in your Python 3.12
+virtual environment. In the ignored local `.env`, privately set
+`APP_DATABASE_URL` to your Supabase session-pooler connection for `app_reader`.
+The dashboard expects that role. The local preview requires neither an LLM key
+nor a website password.
+
+```powershell
+.venv/Scripts/python.exe -m pip install -r requirements.txt
+.venv/Scripts/python.exe -B -m streamlit run app/streamlit_app.py --server.address 127.0.0.1
+```
+
+Open the local URL printed in the terminal. In **Inflation comparison**, select
+two distinct countries and an inclusive year range. The coverage card and table
+show which years the averages use. In **Unemployment trends**, select a country
+and period, then inspect the chart and the percentage-point changes in the
+table. Press Ctrl+C to stop the preview.
+
+Run the offline tests with `.venv/Scripts/python.exe -B -m unittest discover -s tests -v`.
+See the [approved specification](docs/app_spec.md) and
+[code tour and personal verification steps](docs/code_tour.md).
 
 ### Milestone 1 — World Bank Indicators API v2
 

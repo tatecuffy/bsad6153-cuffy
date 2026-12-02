@@ -92,3 +92,73 @@ references passed, three decline cases were skipped, and zero answers changed.
 The [evaluation notes](../evals/README.md#follow-up-after-two-successful-scheduled-syncs)
 record the run links and the failed November 23 step. The 32 passing local
 Python tests are separate from GitHub PR checks, which were absent at verification.
+
+## Milestone 4
+
+### Direct
+
+Tate approved the two-view application specification and required it to be
+committed before application work. Codex committed only the specification
+as `c5cfbc5`, then implemented the local dashboard. Tate required explicit
+coverage disclosure, unchanged reference-query definitions, distinct missing
+and zero values, and the existing 24-hour freshness warning.
+
+### Read and decide
+
+Codex reviewed the schema, fixed-window reference SQL, golden questions,
+freshness policy, and coverage audit. The interactive inflation view follows
+Q10's matched-year method and discloses excluded years. Query 2 and Q05 retain
+their full-window rules. The dashboard checks the database role and runs
+queries in read-only transactions, with fixed SQL and bound filter values.
+The original sync workflow, schema, and evaluation queries were preserved.
+
+### Verify
+
+Codex ran the full offline Python suite and all 39 tests passed, including
+seven dashboard tests. The existing in-memory PostgreSQL check passed for
+migration, revision, identical rerun, rollback, and reader-visible history.
+The first Streamlit test attempt exposed a test path issue. A later run
+exposed module cleanup that caused NumPy to reload. Codex corrected the test
+setup and reran the full suite.
+
+Codex smoke-tested the local server in Edge with actual Supabase data through
+the existing reader role. Both charts rendered, a country filter change
+worked, and the page had no horizontal page overflow at 390 pixels. Codex
+reviewed the diff and scanned the changed files for common credential
+patterns.
+
+Tate personally tested the filters, coverage warnings, unemployment views,
+and About section. Tate compared three displayed values and the freshness
+timestamp with independent Supabase results, confirmed local reader login
+and table privileges, and reported seven dashboard tests passing in 3.822
+seconds. Tate approved the nine local [code-tour claims](code_tour.md) based
+on the combined evidence. The [verification record](app_verification.md)
+lists those results and the evidence still pending for deployment, peer
+review, timed website use, and final submission.
+
+### Peer review follow-up — December 2, 2026
+
+**Direct and decide.** Tate agreed with all three of Antonia's findings on
+[PR #7](https://github.com/tatecuffy/bsad6153-cuffy/pull/7) and approved the
+local changes and tests. Codex inspected the application, Render blueprint,
+and existing tests. It made the freshness threshold configurable with a
+24-hour default, removed the two unused Render secret prompts, and filtered
+the second inflation selector while preserving valid selections and the
+duplicate check. The [peer review record](peer_review.md) links each decision
+to its GitHub comment.
+
+**Verify.** Codex ran all 42 offline Python tests, including 10 dashboard
+tests. Tests covered the six-hour boundary and warning text, invalid and
+missing settings, both views with the unused variables unset, and dropdown
+defaults, selection preservation, fallback, and duplicate validation.
+PyYAML parsed the Render blueprint and confirmed that the private
+`APP_DATABASE_URL` entry is its only secret prompt. The isolated PGlite
+check passed migration, revision, unchanged rerun, rollback, and
+reader-visible history checks. The first sandboxed Python run stalled
+opening a local loopback socket for Streamlit AppTest. The approved rerun
+outside the sandbox completed successfully.
+
+These checks used offline fixtures or an in-memory database. Live Supabase
+and Render verification and Tate's personal verification of these changes
+are pending. GitHub replies remain drafts. Exclude `.venv-old/` and
+`CODEX_HANDOVER.md` from future commits.
