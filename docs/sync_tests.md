@@ -250,7 +250,7 @@ This pipeline commits atomically, so it reserves `partial` without emitting
 that status. A hard cancellation or database outage can prevent a run row.
 #### Production deployment evidence
 
-With the project owner's explicit approval, migration 005 committed on
+With my explicit approval, migration 005 committed on
 **November 22, 2026 at 11:12:22 p.m. CST** (November 23 at
 `05:12:22.362465 UTC`). An Actions preflight just before deployment found
 the deployed workflow active, with zero queued, in-progress, requested,

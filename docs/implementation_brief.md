@@ -58,7 +58,7 @@ scan found no potential matches. Private `.env` files were not read.
 
 ## AI review decision
 
-We rejected Codex's proposed `CHECK (source_id = 2)` because it unnecessarily
+I rejected Codex's proposed `CHECK (source_id = 2)` because it unnecessarily
 restricted every indicator to one source identifier. The final column is
 `source_id integer NOT NULL`. Ingestion must validate source IDs, or a future
 reference table must enforce them. This permits other IDs but does not alone

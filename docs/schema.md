@@ -253,5 +253,5 @@ DELETE FROM public.observations WHERE FALSE;
 Each write probe targeted zero rows and ran in a separate rollback-only
 transaction. PostgreSQL denied both probes, and the check changed no records.
 
-On November 22, 2026, the project owner confirmed that the Supabase Data API
+On November 22, 2026, I confirmed that the Supabase Data API
 was disabled in the dashboard under **Integrations → Data API**.

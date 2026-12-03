@@ -2,24 +2,24 @@
 
 ## Milestone 2: Removing the fixed source-ID constraint
 
-### Direct: What we asked Codex to do
+### Direct: What I asked Codex to do
 
-We asked Codex to inspect the Milestone 1 repository and propose a PostgreSQL
-schema before implementation. After reviewing the proposal, we approved the
+I asked Codex to inspect the Milestone 1 repository and propose a PostgreSQL
+schema before implementation. After reviewing the proposal, I approved the
 three-table design but explicitly requested removal of the constraint that
 would restrict `indicators.source_id` to one value.
 
-### Read: What we questioned
+### Read: What I questioned
 
 Codex originally proposed `source_id integer NOT NULL CHECK (source_id = 2)`
 for the indicators table. Source ID 2 matches the selected World Development
-Indicators snapshot, but we questioned encoding that current dataset choice
+Indicators snapshot, but I questioned encoding that current dataset choice
 as a permanent database restriction. It would unnecessarily prevent storing
 indicators associated with another source identifier.
 
-### Decide: What we changed and why
+### Decide: What I decided and why
 
-We rejected `CHECK (source_id = 2)`. The final schema retains:
+I rejected `CHECK (source_id = 2)`. The final schema retains:
 
 ```sql
 source_id integer NOT NULL
@@ -64,17 +64,17 @@ AI review decisions are asserted.
 
 | Work | Direct and read | Verify | Decide and limitations |
 | --- | --- | --- | --- |
-| Sync, logging, and schedule | Codex helped build the revision-aware sync, run history, and workflow. The project owner prioritized getting scheduled evidence and confirmed the first manual run. | The owner reported 0 inserted, 0 updated, and 960 unchanged for the manual run. Codex matched three schedule-triggered Actions successes to Supabase by run ID and counts. | Fetch the small configured history and only write changes, so older revisions can be detected. The project stores the latest accepted value and does not keep a complete revision archive. |
-| Reader permissions and RLS | The project owner questioned the Supabase RLS warning and requested explicit RLS with a SELECT-only policy. Codex updated the migrations and checker. | The owner confirmed the Data API is disabled and configured the reader credential privately. Codex ran the live reader check and recorded a successful SELECT and SQLSTATE 42501 for both INSERT and DELETE. | Keep RLS and a role-specific SELECT policy. Codex's first local credential setup script had a syntax error. A later retry also depended on Git being on PATH in standalone PowerShell. The owner identified that shell issue and configured the credential privately. |
-| Data quality and golden questions | Codex drafted the SQL audit, matched-year comparison, CSV, and reference checker. The owner specified the required audit dimensions and minimum question mix. | Codex ran the audit as the reader and executed all 15 references twice. The runs and actual aggregates are saved in the repository. | Use shared valid years for comparisons and keep NULLs distinct from absent rows. Treat anomaly thresholds as review flags. Reference execution provides no evidence of chatbot answer quality. |
-| Break-it testing and handoff | The owner required reproducible, isolated failures and asked Codex to use actual evidence in the handoff. Codex added two tests and checked report links and run history. | Codex ran the mocked timeout and corrupt-input tests, checked the two SQL reference results, and recorded the commands and outcomes. | Use mocks and temporary inputs so scheduled runs and production data are unaffected. These checks do not reproduce a real production outage or test an alert channel. |
+| Sync, logging, and schedule | Codex helped build the revision-aware sync, run history, and workflow. I prioritized getting scheduled evidence and confirmed the first manual run. | I reported 0 inserted, 0 updated, and 960 unchanged for the manual run. Codex matched three schedule-triggered Actions successes to Supabase by run ID and counts. | Fetch the small configured history and only write changes, so older revisions can be detected. The project stores the latest accepted value and does not keep a complete revision archive. |
+| Reader permissions and RLS | I questioned the Supabase RLS warning and requested explicit RLS with a SELECT-only policy. Codex updated the migrations and checker. | I confirmed the Data API is disabled and configured the reader credential privately. Codex ran the live reader check and recorded a successful SELECT and SQLSTATE 42501 for both INSERT and DELETE. | Keep RLS and a role-specific SELECT policy. Codex's first local credential setup script had a syntax error. A later retry also depended on Git being on PATH in standalone PowerShell. I identified that shell issue and configured the credential privately. |
+| Data quality and golden questions | Codex drafted the SQL audit, matched-year comparison, CSV, and reference checker. I specified the required audit dimensions and minimum question mix. | Codex ran the audit as the reader and executed all 15 references twice. The runs and actual aggregates are saved in the repository. | Use shared valid years for comparisons and keep NULLs distinct from absent rows. Treat anomaly thresholds as review flags. Reference execution provides no evidence of chatbot answer quality. |
+| Break-it testing and handoff | I required reproducible, isolated failures and asked Codex to use actual evidence in the handoff. Codex added two tests and checked report links and run history. | Codex ran the mocked timeout and corrupt-input tests, checked the two SQL reference results, and recorded the commands and outcomes. | Use mocks and temporary inputs so scheduled runs and production data are unaffected. These checks do not reproduce a real production outage or test an alert channel. |
 
 Supporting evidence is linked in the [Milestone 3 handoff](milestone3.md).
-The student should review the final diff and checklist before submission.
+At that stage, my remaining step was to review the final diff and checklist before submission.
 
 ### Follow-up against the full Canvas rubric
 
-After the full instructions were supplied, Codex found that the earlier
+After Codex received the full instructions, Codex found that the earlier
 golden-question format, run-history fields, and test timing differed from
 Canvas. The correction uses the prescribed CSV categories and sources,
 checks non-empty SQL results, and saves an actual answer baseline. The original
@@ -84,7 +84,7 @@ in an isolated PostgreSQL engine, with expected counts asserted before each
 scenario. The deployed schedule and production schema were left untouched
 during those isolated checks.
 
-For the final follow-up, Tate asked Codex to verify PR #6 without writing to
+For the final follow-up, I asked Codex to verify PR #6 without writing to
 production. Codex checked the Actions trigger and outcome, reviewed the
 reference checker's read-only transaction, and ran it as `app_reader` after
 the two qualifying successes. On November 27 at 6:40 p.m. CST, 12/12 SQL
@@ -97,9 +97,9 @@ Python tests are separate from GitHub PR checks, which were absent at verificati
 
 ### Direct
 
-Tate approved the two-view application specification and required it to be
+I approved the two-view application specification and required it to be
 committed before application work. Codex committed only the specification
-as `c5cfbc5`, then implemented the local dashboard. Tate required explicit
+as `c5cfbc5`, then implemented the local dashboard. I required explicit
 coverage disclosure, unchanged reference-query definitions, distinct missing
 and zero values, and the existing 24-hour freshness warning.
 
@@ -127,18 +127,18 @@ worked, and the page had no horizontal page overflow at 390 pixels. Codex
 reviewed the diff and scanned the changed files for common credential
 patterns.
 
-Tate personally tested the filters, coverage warnings, unemployment views,
-and About section. Tate compared three displayed values and the freshness
+I personally tested the filters, coverage warnings, unemployment views,
+and About section. I compared three displayed values and the freshness
 timestamp with independent Supabase results, confirmed local reader login
 and table privileges, and reported seven dashboard tests passing in 3.822
-seconds. Tate approved the nine local [code-tour claims](code_tour.md) based
+seconds. I approved the nine local [code-tour claims](code_tour.md) based
 on the combined evidence. The [verification record](app_verification.md)
-lists those results and the evidence still pending for deployment, peer
-review, timed website use, and final submission.
+lists those results. Later entries below record the completed deployment,
+GitHub peer review, timed website uses, and ungrounded evaluation.
 
 ### Peer review follow-up — December 2, 2026
 
-**Direct and decide.** Tate agreed with all three of Antonia's findings on
+**Direct and decide.** I agreed with all three of Antonia's findings on
 [PR #7](https://github.com/tatecuffy/bsad6153-cuffy/pull/7) and approved the
 local changes and tests. Codex inspected the application, Render blueprint,
 and existing tests. It made the freshness threshold configurable with a
@@ -164,18 +164,18 @@ Exclude `.venv-old/` and `CODEX_HANDOVER.md` from future commits.
 
 ### Personal deployment verification — December 2, 2026
 
-Tate deployed `main` at `dae04a3` on Render Free in 1 minute 22 seconds.
-He supplied the public URL and reported personally checking both dashboard
+I deployed `main` at `dae04a3` on Render Free in 1 minute 22 seconds.
+I supplied the public URL and personally checked both dashboard
 views, country and year filters, missing-data behavior, duplicate prevention,
 About, browser-emulated mobile unemployment layout, keyboard country
 selection, and freshness against Supabase.
 
-Tate copied the existing local reader connection into Render. He personally
+I copied the existing local reader connection into Render. I personally
 ran the local reader and write-denial checks using that connection and
-executed the SELECT-only Supabase privilege query. He reported successful
+executed the SELECT-only Supabase privilege query. I reported successful
 reads on four tables, SQLSTATE `42501` for the guarded INSERT and DELETE
 probes, and no write privileges on the four project tables. Codex recorded
-these results from Tate's report.
+my results.
 
 Codex separately inspected the Actions schedule and run history. Recent
 successful syncs were spaced farther apart than the eight-hour target. The
@@ -183,11 +183,11 @@ cause remains unconfirmed. See the [deployment evidence and schedule observation
 
 ### Part E single-country inflation improvement — December 2, 2026
 
-Tate personally operated the deployed website for two timed uses, measured
-the durations, rated his confidence, and interpreted the findings. He
+I personally operated the deployed website for two timed uses, measured
+the durations, rated my confidence, and interpreted the findings. I
 identified the need to review one country's inflation without selecting a
 second country and directed Codex to implement that option. The AIAS Level 1
-usage log remains Tate's own record.
+usage log remains my own record.
 
 Codex added the single-country mode and reused the existing read-only
 annual query and consecutive-year calculation. Both modes use the existing
@@ -196,8 +196,47 @@ AppTest cases. Early test assertions mixed metrics from both tabs and
 assumed a missing table value would remain Python `None`. After the
 assertions were corrected, all 44 offline tests passed. See the
 [verification record](app_verification.md#part-e-single-country-inflation-improvement)
-for the automated coverage. Tate reported passing four local checks covering
+for the automated coverage. I reported passing four local checks covering
 single-country results, an all-missing range, two-country comparison, and
 duplicate prevention. Codex separately reran all 44 offline tests and
 verified the displayed −3.89 pp U.S. inflation change for 2023 from the
-unrounded values read through `app_reader`. Public deployment remains pending.
+unrounded values read through `app_reader`.
+
+I confirmed that Render automatically deployed commit `492f3cb` from
+`main` after PR #8 merged. On December 2, deployment started at 2:40 p.m.
+Central and went live at 2:41 p.m. Central. I personally used Edge
+InPrivate to verify both single-country ranges, the Argentina–U.S.
+comparison, and duplicate-country prevention on the public site. I
+reported all four checks passed. Codex documented my results alongside
+the earlier automated evidence. [Public verification](app_verification.md#personal-public-checks-after-pr-8)
+
+### Part F ungrounded AI evaluation — December 2, 2026
+
+I submitted all five golden questions together in a new Google Gemini
+chat and personally confirmed web search. I supplied the original
+response and verdicts. No project files, repository access, database
+access, or project data were provided. Two earlier ChatGPT attempts were
+excluded because their responses referenced saved project documentation.
+
+Codex executed the four exact CSV references as `app_reader` in a read-only
+snapshot and recorded the complete rows, verification timestamp, and latest
+successful sync. Codex documented my verdicts against those references:
+one correct, three wrong, and one appropriate decline, for two acceptable
+responses out of five. [Part F evaluation record](../evals/ungrounded_baseline.md)
+
+### Code-tour documentation refresh — December 2, 2026
+
+I approved refreshing the guide after reviewing the original nine
+claims against `main` at `492f3cb`. Codex corrected stale line references
+and updated the verification instructions for both inflation modes,
+duplicate prevention, missing-data statuses, and the configurable
+freshness threshold. Codex linked my completed public and reader checks.
+
+All nine original technical claims remain accurate. The refresh corrects
+documentation references and instructions. The original approval and
+verification history remain intact. [Updated code tour](code_tour.md)
+
+I completed my four-minute [Milestone 4 Loom screencast](https://www.loom.com/share/88e8f871b2b44b6aaac7ada800bff84d).
+My remaining steps are to confirm the repository and PR links in the Canvas
+discussion, verify viewer access and evidence links, and submit the required
+materials in Canvas.

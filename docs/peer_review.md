@@ -66,7 +66,7 @@ Antonia's corresponding comment.
 | Antonia’s feedback | My response and decision | Evidence or follow-up |
 |---|---|---|
 | [Freshness threshold configuration](https://github.com/tatecuffy/bsad6153-cuffy/pull/7#issuecomment-7259071205) | Agree. The dashboard reads a positive, finite `FRESHNESS_HOURS` setting and defaults to 24 hours. The calculation and warning use the same value. | Codex verified the six-hour boundary, fractional settings, invalid and missing values, and the rendered warning. |
-| [Unused Render secret prompts](https://github.com/tatecuffy/bsad6153-cuffy/pull/7#issuecomment-7259077414) | Agree. Removed `ANTHROPIC_API_KEY` and `APP_PASSWORD` from the blueprint and kept the private `APP_DATABASE_URL` prompt. | Codex parsed the YAML and confirmed that the reader URL is the only secret prompt. Both views rendered in offline tests with the unused variables unset. Tate copied the existing reader connection into Render and personally verified both deployed views. |
+| [Unused Render secret prompts](https://github.com/tatecuffy/bsad6153-cuffy/pull/7#issuecomment-7259077414) | Agree. Removed `ANTHROPIC_API_KEY` and `APP_PASSWORD` from the blueprint and kept the private `APP_DATABASE_URL` prompt. | Codex parsed the YAML and confirmed that the reader URL is the only secret prompt. Both views rendered in offline tests with the unused variables unset. I copied the existing reader connection into Render and personally verified both deployed views. |
 | [Duplicate country choices](https://github.com/tatecuffy/bsad6153-cuffy/pull/7#issuecomment-7259081154) | Agree. The second selector excludes the first country, keeps a valid selection, and chooses an eligible fallback when needed. The default pair is Argentina and the U.S. Duplicate validation remains in place. | Codex verified the defaults, filtered choices, selection preservation, fallback without a duplicate warning, and direct duplicate rejection. |
 
 On December 2, Codex ran the complete offline Python suite. All 42 tests
@@ -76,9 +76,9 @@ review for unrelated changes and common credential patterns. These results
 are Codex verification.
 
 PR #7 was merged into `main` at `dae04a3`, the commit deployed on Render.
-Tate personally verified the default freshness display against Supabase and
+I personally verified the default freshness display against Supabase and
 observed the second inflation selection change to Argentina after choosing
-the United States first. He verified both deployed views and the reader
+the United States first. I verified both deployed views and the reader
 permissions using the same connection configured on Render. The six-hour
 override was covered by the Codex offline tests. See the
 [personal deployment verification](app_verification.md#december-2-personal-public-deployment-verification).

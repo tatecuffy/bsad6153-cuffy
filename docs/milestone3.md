@@ -46,7 +46,7 @@ November 22 audit recorded 2025 as the latest numeric observation year.
 | Responsibility | Owner and action |
 | --- | --- |
 | Source definitions and publication | The World Bank and the listed indicator providers publish the underlying series. The project maintainer reviews source changes and questionable values before drawing conclusions. |
-| Pipeline and database | Tate Cuffy, project owner, reviews workflow failures, maintains Supabase and GitHub configuration, and keeps the sync writer separate from the app reader. |
+| Pipeline and database | I review workflow failures, maintain Supabase and GitHub configuration, and keep the sync writer separate from the app reader. |
 | Automated failure handling | The fetcher retries transient failures within a fixed limit. Invalid or incomplete input stops before data writes. Data updates and success history commit together. If a run fails, the sync attempts to log a separate failure with zero committed observation counts. |
 | Monitoring and response | The maintainer checks GitHub Actions for failed or missing runs and compares run IDs with `sync_runs`. If the job fails before the sync starts or Supabase is unreachable, use the Actions log. After diagnosing and fixing an issue, run a manual smoke test and verify the next scheduled run. |
 
@@ -59,10 +59,9 @@ notification channel is configured and tested.
 ## Pull request and submission checklist
 
 Use this checklist with the [repository PR template](../.github/pull_request_template.md).
-The items below follow the Part A and E–H requirements supplied by the
-project owner and the repository's documented sync and evaluation requirements.
+The items below follow the Part A and E–H requirements I supplied and the repository's documented sync and evaluation requirements.
 
-- [ ] **A. Read-only access.** Link [live role evidence](schema.md#milestone-3-part-a-access-verification), including the successful login and SELECT, denied INSERT and DELETE, and owner-confirmed disabled Supabase Data API.
+- [ ] **A. Read-only access.** Link [live role evidence](schema.md#milestone-3-part-a-access-verification), including the successful login and SELECT, denied INSERT and DELETE, and my confirmation that the Supabase Data API was disabled.
 - [ ] **B–D. Sync, logging, and schedule.** Link [the deployed implementation PR](https://github.com/tatecuffy/bsad6153-cuffy/pull/4) and [three scheduled successes](sync_tests.md#scheduled-evidence) with matching Supabase IDs, timestamps, counts, and a span of more than 48 hours.
 - [ ] **E. Quality audit.** Link the [dated results](data_quality.md) and [reproducible SQL](../db/quality_checks.sql), including the shared-year Argentina–U.S. inflation comparison.
 - [x] **F. Golden questions.** The [15-question CSV](../evals/golden_questions.csv), [reference checker](../evals/check_reference.py), and [dated follow-up](../evals/README.md#follow-up-after-two-successful-scheduled-syncs) document the SQL verification.

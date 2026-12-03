@@ -6,7 +6,7 @@
 
 **Build:** The local Streamlit implementation included in the Milestone 4 pull request. The [specification](app_spec.md) was committed first as `c5cfbc5`.
 
-This record reflects results reported by Tate. The dashboard values below were checked directly in the Supabase SQL Editor. The local login check was a separate check of the dashboard reader credentials.
+This record reflects the results I reported. The dashboard values below were checked directly in the Supabase SQL Editor. The local login check was a separate check of the dashboard reader credentials.
 
 ## Three independent Supabase comparisons
 
@@ -91,7 +91,7 @@ WHERE c.iso3_code = 'JPN'
   AND o.observation_year = 2025;
 ```
 
-## Local verification reported by Tate
+## My local verification
 
 | Check | Observed result |
 | --- | --- |
@@ -106,7 +106,7 @@ WHERE c.iso3_code = 'JPN'
 
 ## Database privileges for `app_reader`
 
-On November 28, 2026, Tate ran this SELECT-only privilege query in the Supabase SQL Editor:
+On November 28, 2026, I ran this SELECT-only privilege query in the Supabase SQL Editor:
 
 ```sql
 SELECT
@@ -138,7 +138,7 @@ repeat checks are recorded below.
 
 ## Freshness timestamp
 
-On November 28, 2026, Tate ran the first SELECT in
+On November 28, 2026, I ran the first SELECT in
 [the sync status query](../db/sync_status.sql#L2-L8) in the Supabase SQL Editor
 and compared the result with the local Streamlit banner.
 
@@ -153,25 +153,25 @@ The 3.1-hour label is the age displayed during the local check.
 
 ## Local code-tour approval
 
-Tate approved all nine [code-tour claims](code_tour.md) as sufficiently
+I approved all nine [code-tour claims](code_tour.md) as sufficiently
 supported by the combined local evidence: personal dashboard testing, code
 inspection, independent Supabase queries, and automated tests. Local
 code-tour verification is complete. The approval covers the reader connection
 and transaction, parameter binding, missing-data handling, matched-year
 inflation, consecutive-year unemployment changes, chart behavior, freshness
 and caching, error recovery, and the local About section. The dated results
-above record the specific activities Tate reported performing.
+above record the specific activities I reported performing.
 
 ## December 2 personal public deployment verification
 
-Tate personally verified the [public Render site](https://bsad6153-project-oks8.onrender.com)
+I personally verified the [public Render site](https://bsad6153-project-oks8.onrender.com)
 on December 2, 2026. The Free service deployed from `main` at
 [`dae04a3`](https://github.com/tatecuffy/bsad6153-cuffy/commit/dae04a3)
-in 1 minute 22 seconds. Tate copied the existing local `APP_DATABASE_URL`
+in 1 minute 22 seconds. I copied the existing local `APP_DATABASE_URL`
 directly into Render and ran the reader checks below against that same
 connection locally.
 
-| Deployed website check | Tate’s observed result |
+| Deployed website check | My observed result |
 | --- | --- |
 | Argentina vs. United States inflation, 2018–2024 | 86.29% vs. 3.61%, +82.69 pp, 7/7 shared years. |
 | Canada vs. United States inflation, 2018–2024 | 3.06% vs. 3.61%, −0.55 pp, 7/7 shared years. |
@@ -185,13 +185,13 @@ connection locally.
 | Keyboard | Changed the country without using a mouse. |
 | Freshness | The site displayed December 2 at 05:49 UTC. Supabase recorded success at 05:49:21.306076 UTC with 0 inserted, 0 updated, and 960 unchanged observations. |
 
-| Reader check | Tate’s observed result |
+| Reader check | My observed result |
 | --- | --- |
 | `check_db.py --app` | Authenticated as `app_reader` and selected from all four tables. Counts were 20 countries, 3 indicators, 960 observations, and 23 sync runs. |
 | `check_db.py --app --verify-permissions` | Both guarded zero-row probes on `public.observations`, INSERT and DELETE, were denied with SQLSTATE `42501`. |
 | Supabase SELECT-only privilege query above | `countries`, `indicators`, `observations`, and `sync_runs` all allowed SELECT and denied INSERT, UPDATE, DELETE, and TRUNCATE for `app_reader`. |
 
-Tate personally accessed and tested the public HTTPS site while signed
+I personally accessed and tested the public HTTPS site while signed
 out using Microsoft Edge InPrivate. The site uses Render's free
 `onrender.com` subdomain, with no custom domain configured.
 
@@ -216,9 +216,9 @@ remain unconfirmed. The eight-hour cadence is a target.
 
 ## Part E single-country inflation improvement
 
-On December 2, Tate reported that his timed operating-expense task required
-a second country even though his decision concerned only U.S. inflation.
-He requested a single-country mode while keeping the existing comparison.
+On December 2, I reported that my timed operating-expense task required
+a second country even though my decision concerned only U.S. inflation.
+I requested a single-country mode while keeping the existing comparison.
 
 The local implementation adds a single-country selector and year range.
 It shows the latest numeric rate within the range, its observation year,
@@ -237,9 +237,9 @@ binding, and freshness.
 
 ### Personal local checks on December 2
 
-Tate personally ran all four checks below and reported that each passed.
+I personally ran all four checks below and reported that each passed.
 
-| Check | Tate’s observed result |
+| Check | My observed result |
 | --- | --- |
 | Single-country analysis, United States, 2022–2025 | One country selector. Latest rate 2.95% in 2024, year-over-year change −1.17 pp, and 3/4 numeric years. The incomplete coverage warning, chart, and table displayed correctly. 2025 was reported without a value. |
 | Missing numeric data, United States, 2025–2026 | Latest rate and annual change were unavailable. Coverage was 0/2, and the missing-data message displayed. 2025 was reported without a value. 2026 had no observation returned. |
@@ -253,19 +253,32 @@ Codex read the two stored World Bank observations through the existing
 The 2023 U.S. change is `4.11633838374487 − 8.00279982052121 =
 −3.88646143677634` percentage points. The app rounds the change to
 **−3.89 pp** for display. The input rates are 2023 and 2022, respectively.
-Deployment and verification of the new mode on Render remain pending.
+
+### Personal public checks after PR #8
+
+On December 2, 2026, I confirmed that Render automatically
+deployed `main` at [`492f3cb`](https://github.com/tatecuffy/bsad6153-cuffy/commit/492f3cb)
+after [PR #8](https://github.com/tatecuffy/bsad6153-cuffy/pull/8) merged.
+The deployment started at 2:40 p.m. Central and went live at 2:41 p.m.
+Central. I personally tested the [public HTTPS site](https://bsad6153-project-oks8.onrender.com)
+using Microsoft Edge InPrivate and reported all four checks passed.
+
+| Public check | Result |
+| --- | --- |
+| Single-country U.S. inflation, 2022–2025 | Pass |
+| Single-country U.S. inflation with missing numeric data, 2025–2026 | Pass |
+| Argentina and U.S. inflation comparison, 2018–2024 | Pass |
+| Duplicate-country prevention | Pass |
+
+## Milestone 4 screencast
+
+I completed my four-minute [Milestone 4 Loom screencast](https://www.loom.com/share/88e8f871b2b44b6aaac7ada800bff84d).
 
 ## Remaining Milestone 4 evidence
 
 - Confirm the Canvas discussion contains the repository and PR links.
   The [GitHub peer review and replies](peer_review.md) are recorded.
-- Tate reported completing two genuine timed website uses and comparing
-  them with his baselines. Under AIAS Level 1, Tate enters his own results
-  in the usage log. Public deployment and verification of the
-  single-country improvement remain pending.
-- Record the five-question ungrounded evaluation, including the exact
-  answers, dated references, and verdicts.
-- Record the 4–6 minute screencast, verify viewer access and evidence
-  links, and submit the required materials in Canvas.
+- Verify Loom viewer access and evidence links, then submit the required
+  materials in Canvas.
 
 See the [code tour](code_tour.md) for the relevant code and the [existing reader permission procedure](schema.md#milestone-3-part-a-access-verification).

@@ -72,12 +72,18 @@ every command before you approve it, and keep auto-approve off.
 
 ## Deploying on Render (Week 4)
 
-On December 2, 2026, Tate verified the [public Render deployment](https://bsad6153-project-oks8.onrender.com)
+On December 2, 2026, I verified the initial [public Render deployment](https://bsad6153-project-oks8.onrender.com)
 on the Free plan, from `main` at `dae04a3`. The deployment took 1 minute
-22 seconds. Tate accessed and tested the public HTTPS site while signed
+22 seconds. I accessed and tested the public HTTPS site while signed
 out using Microsoft Edge InPrivate. The site uses Render's free
 `onrender.com` subdomain, with no custom domain configured.
 See the [deployment and reader checks](docs/app_verification.md#december-2-personal-public-deployment-verification).
+
+Later on December 2, Render automatically deployed `main` at `492f3cb`
+after [PR #8](https://github.com/tatecuffy/bsad6153-cuffy/pull/8) merged.
+The deploy started at 2:40 p.m. and went live at 2:41 p.m. Central.
+I verified both inflation modes on the public site using Edge InPrivate.
+See the [four public checks](docs/app_verification.md#personal-public-checks-after-pr-8).
 
 1. Claim your free domain through the GitHub Student Developer Pack.
 2. In Render, choose **New &gt; Blueprint**, pick this repository and its `main`
@@ -174,8 +180,8 @@ Open the local URL printed in the terminal. In **Inflation**, choose an analysis
   the percentage-point gap, and shared-year coverage.
 
 In **Unemployment trends**, select a country and period to inspect the chart
-and percentage-point changes. Press Ctrl+C to stop the preview. The new
-single-country mode is awaiting deployment to the public site.
+and percentage-point changes. Press Ctrl+C to stop the preview. Both
+inflation modes are available on the public site.
 
 Run the offline tests with `.venv/Scripts/python.exe -B -m unittest discover -s tests -v`.
 See the [approved specification](docs/app_spec.md) and
@@ -278,6 +284,7 @@ then writes only new or changed rows.
 - [Break-it tests](docs/sync_tests.md#milestone-3-part-g--break-it-tests-on-november-22-2026), [scheduled-run evidence](docs/sync_tests.md#scheduled-evidence), and [automated test files](tests/)
 - [Last successful sync and seven-day status SQL](db/sync_status.sql)
 - [Golden questions](evals/golden_questions.csv), [reference checker](evals/check_reference.py), and [two live SQL validation runs](evals/README.md#live-results-on-november-22-2026)
+- [Milestone 4 Part F Gemini baseline](evals/ungrounded_baseline.md) with five exact responses and the dated database references
 - [AI review decisions](docs/ai_review_log.md#milestone-3)
 
 ## Credits
