@@ -16,3 +16,9 @@ services:
         value: "24"
       - key: APP_DATABASE_URL
         sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GROQ_MODEL
+        value: "openai/gpt-oss-20b"
+      - key: APP_PASSWORD
+        sync: false

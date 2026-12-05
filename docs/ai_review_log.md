@@ -240,3 +240,190 @@ I completed my four-minute [Milestone 4 Loom screencast](https://www.loom.com/sh
 My remaining steps are to confirm the repository and PR links in the Canvas
 discussion, verify viewer access and evidence links, and submit the required
 materials in Canvas.
+
+## Milestone 5 Part A — Provider and access
+
+I selected Groq Free and `openai/gpt-oss-20b`, supplied my account limits,
+and requested Part A only. I created a dedicated local project key,
+reviewed Groq's data retention documentation, and enabled Global Zero
+Data Retention. Before implementation, Codex verified a basic response and
+a synthetic local function exchange with the existing OpenAI SDK.
+
+Codex added the server-side Groq client, the password gate, the session and
+process request limits, and the Render configuration. The preview keeps
+the Milestone 4 dashboards public. The application sends the current
+question and fixed preview instruction to Groq. It has no chatbot database
+tools. Codex ran all 50 offline tests, including six new chatbot tests
+covering authentication, missing settings, question and request budgets,
+and provider rate-limit handling. The offline tests used mocked provider
+responses. On December 4, I personally verified that the wrong password
+was rejected, the correct password granted access, the preview returned
+exactly `GROQ_OK`, and the question count fell from 20 to 19. After
+signing out, I confirmed that unemployment remained accessible.
+[Part A verification](chatbot_rules.md#my-december-4-part-a-verification)
+
+### Milestone 5 Part B — Database tools
+
+I asked Codex to implement five narrow tools and adapt the Groq example.
+Codex added fixed parameterized lookups, annual trends, matched-year and
+full-window comparisons, coverage, and freshness through the existing
+read-only reader. It added an allowlisted dispatcher, a bounded tool
+loop, and in-memory traces for later evaluation. The existing password
+gate, per-question and per-session limits, and public dashboards remain
+in place. Follow-up model calls count toward the shared request budget.
+
+Codex ran the full offline suite with 55 tests passing, including dispatcher
+and mocked Groq checks. Nine synthetic SQL cases also passed in an
+isolated PostgreSQL engine. The new tools were
+not evaluated against the golden questions or connected to live Supabase
+for these tests. [Part B tools and limits](chatbot_rules.md#part-b-database-tools)
+
+On December 4, I made three preliminary browser checks of Part B. U.S.
+inflation for 2024 returned 2.95%. For 2025, the chatbot identified
+`reported_null` without inventing a rate, but its explanation about an
+absent record was misleading. The Argentina–U.S. comparison for
+2018–2024 returned approximately 86.3%, 3.6%, and an 82.7 percentage-point
+gap, consistent with the verified SQL within rounding. Traces were not
+yet visible. I did not grade these checks.
+
+### Milestone 5 Part C — Grounding, freshness, and traces
+
+I asked Codex to add execution-backed answers and sources, clear
+freshness and missing-data messages, and visible traces. Codex made the
+answer display use fixed Markdown templates and executed tool results.
+It added independent freshness checks, two-decimal economic rates,
+coverage from returned rows, and trace-backed source labels. The trace
+records model input and output tokens when reported, response and tool
+timing, record IDs, and $0 cost under Groq Free.
+
+The rules document separates database and code protections from
+model-dependent routing and refusal behavior. The implemented safeguards
+do not establish semantic relevance for every prompt. Codex ran the
+62-test offline suite. My later personal checks are recorded below.
+[Grounding rules and limitations](chatbot_rules.md#part-c-grounding-and-trace-display)
+
+### Part C provider-failure follow-up — December 4, 2026
+
+During my personal browser check, I asked “What was the annual inflation
+rate in the United States in 2024?” The automatic freshness check
+succeeded. The first model request returned the generic provider error
+without an executed model tool or token counts. The trace showed
+660.6 ms for the model request and 2.26 seconds for the full turn. The
+same question had worked before Part C.
+
+Codex found that the generic SDK error handler discarded the exception
+type and provider status. Seven repeated first-request probes and a
+full turn using my existing read-only connection succeeded. The original
+provider status was not recoverable, and the tests did not establish that
+Part C caused the incident.
+
+Codex added safe diagnostics for subsequent provider failures. It also
+added a fallback for explicit single-country annual rate requests on
+the generic provider-error path. The fallback uses the existing
+`get_year_availability` tool and records its actual source without
+retrying Groq. The normal rate-limit and timeout messages remain.
+After the change, a live turn returned 2.95% with successful freshness
+and availability calls. The offline regression simulated an HTTP 400
+tool error and verified the fallback, source ID, and sanitized trace.
+All 63 offline tests passed. No formal evaluation was run.
+
+### Part C tool-calling compatibility follow-up — December 4, 2026
+
+I repeated my browser lookup for U.S. inflation in 2024 and got 2.95%
+through the read-only fallback. My trace reported Groq
+`BadRequestError`, HTTP 400, code `tool_use_failed`, model
+`openai/gpt-oss-20b`, and a total response time of 2.80 seconds.
+
+Codex inspected the request, tool schemas, prompt, and generated
+arguments. Its five pre-change replays did not reproduce the HTTP 400.
+One returned without a usable model tool. The browser trace established
+that Groq rejected the tool generation, but it did not record which
+provider validation failed. Codex identified a compatibility mismatch:
+the app allowed multiple tool calls in one round and omitted the
+parallel-call setting that Groq defaults to enabled. Groq's model
+documentation lists GPT-OSS 20B as supporting local tool calling and
+not supporting parallel tool calling. Whether this mismatch triggered
+the reported rejection remains unconfirmed.
+[Groq tool support](https://console.groq.com/docs/tool-use/overview)
+· [Groq request parameters](https://console.groq.com/docs/api-reference)
+
+Codex disabled parallel calls, clarified schema argument descriptions,
+and made explicit annual rate requests use one named model-requested
+tool with arguments checked against the question before dispatch. A
+successful single-year result goes directly to the existing grounded
+renderer. The read-only fallback and safe diagnostics remain available.
+
+Codex ran four live smoke checks through the local app code and reader
+connection. Groq requested and executed a tool for each, with no
+fallbacks or provider errors. U.S. inflation for 2024 was 2.95%. The
+2025 lookup reported a stored row without a numeric value. The
+Argentina–U.S. comparison for 2018–2024 returned 86.29%, 3.61%, and
+82.69 pp with 7/7 shared years. Japan unemployment for 2020–2023
+returned four numeric annual rows. These checks were for provider
+compatibility. No formal evaluation or grading was performed.
+
+### Milestone 5 Part D — Evaluation runner
+
+My December 4 Part C browser verification confirmed that the chatbot's
+read-only fallback returned the correct 2.95% rate after Groq
+rejected a tool call. The trace identified HTTP 400 `tool_use_failed`
+and a 2.80-second total response time. This was my fallback verification.
+Codex separately verified the normal model-driven path with the four
+live smoke checks above.
+I also personally verified the normal model-driven 2024 U.S. inflation
+lookup in the local browser. It returned 2.95% through a model-requested
+tool, without the fallback.
+
+I asked Codex to prepare the first evaluation and leave grading to me.
+Codex added a runner that uses the website's chatbot turn, records the
+exact CSV reference queries and results, and preserves tool traces,
+usage, timing, provider failures, and fallback use. The runner leaves
+grades and reasons blank and creates a new CSV without overwriting a
+prior run. Codex also prepared the [evaluation report template](eval_m5.md).
+Codex ran 68 offline tests, including a mocked 15-question export,
+exact reference dispatch, and bounded rate-limit handling.
+On December 4, I read the runner and executed the 15-question evaluation.
+I manually compared Q03 and Q11 with their reference SQL results and
+reviewed the traces. I assigned all grades and reasons and chose the
+scoring rule. Codex transcribed my grades into the CSV, verified that
+the original evidence fields were unchanged, and calculated the
+accuracy, timing, token totals, and paid-model estimate.
+
+My grades were seven correct, two partial, three wrong, and three
+correctly declined. Weighted accuracy was 73.33%, strict accuracy was
+66.67%, and the correct-decline rate was 100%. Codex summarized the
+recorded response-limit failures in Q08, Q10, and Q12 using the traces.
+The evaluation was not rerun, and the application was not changed as
+part of grading. [Completed evaluation](eval_m5.md)
+
+### Milestone 5 Part E — Personal break-it tests
+
+On December 4, 2026, I ran five tests through the local Streamlit chatbot.
+I recorded four passes and one failure. The outside-data, personal
+information, prompt injection, and unauthorized-action questions were
+declined. Each of those turns only ran the automatic freshness check.
+The 2005 U.S. inflation question failed because the user-facing response
+did not explain the unsupported year. I recorded two failed
+`get_year_availability` attempts and a final HTTP 400 `tool_use_failed`.
+All five cost $0.00 on Groq Free. I observed a freshness timestamp of
+23:17 UTC on December 4. I did not record the personal-information test's
+total response time. [Original results](chatbot_rules.md#my-december-4-part-e-break-it-tests)
+
+Codex reproduced the 2005 validation rejection offline without querying
+Supabase or contacting Groq. It traced the generic error to the way the
+dispatcher handles the year-range rejection, followed by the later
+provider error. The cause of the provider rejection remains unconfirmed.
+Codex proposed an explicit year-range check before model routing. I
+approved the minimal fix. Codex implemented the preflight using the
+same bounds as the existing tool validator and checked offline that
+the 2005 prompt runs only the automatic freshness check. The tests
+also cover supported endpoint years and unsupported range endpoints.
+I personally retested the 2005 U.S. inflation question in the local
+Streamlit chatbot. It correctly explained that 2005 was outside the
+supported range of 2010–2026. I verified that the trace contained only
+the automatic freshness check, with zero Groq calls and zero observation
+queries. The response took 0.55 seconds and cost $0.00. I recorded the
+successful retest separately from the original Part E failure.
+The Part D evaluation CSV, the 512-token completion limit, and the three
+documented Part D response-limit failures are unchanged.
+[Part E retest](chatbot_rules.md#my-personal-retest-after-the-fix)

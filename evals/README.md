@@ -11,6 +11,24 @@ How you prove your system gives correct answers.
 
 Reference answers are SQL, not fixed values, because your data keeps syncing.
 
+## Milestone 5 Part D
+
+From the project root, after configuring the existing Groq and reader
+credentials privately, run:
+
+```powershell
+.\.venv\Scripts\python.exe -B -m evals.run_evals
+```
+
+The runner uses the same chatbot turn as the website and saves ungraded
+results to `evals/results/m5.csv`. Each question's reference is read separately,
+so a sync can change data between reads. Allow roughly 15 minutes before
+retries. It waits 60 seconds between questions, retries HTTP 429 at most
+twice, and honors Groq's numeric Retry-After value. A cooldown over
+120 seconds stops the run and preserves the partial file. Existing
+results are protected from overwrite. Use the [summary template](../docs/eval_m5.md)
+after personally checking the rows and entering grades.
+
 ## Milestone 3 Part F reference checks
 
 The [golden-question set](golden_questions.csv) contains 15 questions.

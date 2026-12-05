@@ -1,0 +1,114 @@
+"""Offline tests using synthetic credentials and mocked Groq requests."""
+
+import os
+import unittest
+from types import SimpleNamespace
+from unittest.mock import Mock, patch
+
+from openai import RateLimitError
+from streamlit.testing.v1 import AppTest
+
+from app import chatbot
+from app.chatbot_answers import DECLINE
+
+
+class ChatbotTests(unittest.TestCase):
+    def setUp(self):
+        self.enterContext(patch.dict(os.environ, {
+            "APP_PASSWORD": "test-password", "GROQ_API_KEY": "test-key",
+            "GROQ_MODEL": "",
+        }))
+        self.answer = self.enterContext(patch.object(
+            chatbot, "request_answer", return_value=("Demo reply", None)
+        ))
+        self.enterContext(patch.object(chatbot, "dispatch", return_value=(
+            '{"rows":[]}', {"tool": "get_data_freshness", "arguments": {}, "row_count": 0,
+                            "record_ids": [], "status": "ok", "elapsed_ms": 1.0}
+        )))
+        self.budget = self.enterContext(patch.object(chatbot, "request_budget"))
+        self.budget.return_value.reserve.return_value = True
+        self.app = AppTest.from_string("from app.chatbot import render_chatbot\nrender_chatbot()")
+
+    def sign_in(self, password):
+        self.app.text_input[0].set_value(password)
+        return self.app.button[0].click().run()
+
+    def test_missing_configuration_fails_closed(self):
+        for key in ("APP_PASSWORD", "GROQ_API_KEY"):
+            with self.subTest(key=key), patch.dict(os.environ, {key: ""}):
+                self.app.run()
+                self.assertIn("configuration is incomplete", self.app.info[0].value)
+                self.assertFalse(self.app.chat_input)
+        self.answer.assert_not_called()
+
+    def test_password_gate_and_sign_out(self):
+        self.app.run()
+        self.assertFalse(self.app.chat_input)
+        self.sign_in("wrong")
+        self.assertIn("Incorrect", self.app.error[0].value)
+        self.answer.assert_not_called()
+        self.sign_in("test-password")
+        self.app.chat_input[0].set_value("Preview").run()
+        args, kwargs = self.answer.call_args
+        self.assertEqual(args, ("test-key", chatbot.DEFAULT_MODEL, "Preview"))
+        self.assertEqual(kwargs["trace"][0]["kind"], "automatic freshness check")
+        self.assertTrue(any("Data freshness is unknown" in item.value for item in self.app.warning))
+        self.assertTrue(any("Sources from execution" in item.value for item in self.app.markdown))
+        self.assertTrue(any("Groq Free cost: $0.00" in item.value for item in self.app.caption))
+        self.assertTrue(any(item.label == "Execution trace" for item in self.app.expander))
+        self.assertEqual(self.app.session_state["chat_questions_used"], 1)
+        self.app.button[0].click().run()
+        self.assertFalse(self.app.chat_input)
+        self.sign_in("test-password")
+        self.assertEqual(self.app.session_state["chat_questions_used"], 1)
+        self.assertFalse(self.app.chat_message)
+
+    def test_question_length_and_session_limit(self):
+        self.app.run()
+        self.sign_in("test-password")
+        self.app.chat_input[0].set_value("x" * 1001).run()
+        self.assertIn("1,000", self.app.warning[0].value)
+        self.answer.assert_not_called()
+        self.app.session_state["chat_questions_used"] = 19
+        self.app.chat_input[0].set_value("x" * 1000).run()
+        self.assertEqual(self.answer.call_count, 1)
+        self.assertIn("20-question limit", self.app.info[0].value)
+        self.assertFalse(self.app.chat_input)
+
+    def test_shared_budget_denial_does_not_call_provider(self):
+        self.app.run()
+        self.sign_in("test-password")
+        self.budget.return_value.reserve.return_value = False
+        self.app.chat_input[0].set_value("Preview").run()
+        self.assertIn("shared request limit", self.app.warning[0].value)
+        self.answer.assert_not_called()
+
+
+class GroqRequestTests(unittest.TestCase):
+    def test_provider_configuration_and_rate_limit(self):
+        with patch("openai.OpenAI") as sdk:
+            create = sdk.return_value.__enter__.return_value.chat.completions.create
+            create.return_value = SimpleNamespace(choices=[
+                SimpleNamespace(message=SimpleNamespace(content="OK"), finish_reason="stop")
+            ])
+            self.assertEqual(chatbot.request_answer("test-key", chatbot.DEFAULT_MODEL, "Preview"), (DECLINE, None))
+            sdk.assert_called_once_with(api_key="test-key", base_url="https://api.groq.com/openai/v1",
+                                        timeout=12.0, max_retries=0)
+            self.assertEqual(create.call_args.kwargs["max_completion_tokens"], 512)
+            create.side_effect = RateLimitError("private example", response=Mock(status_code=429), body=None)
+            answer, message = chatbot.request_answer("test-key", chatbot.DEFAULT_MODEL, "Preview")
+            self.assertIsNone(answer)
+            self.assertIn("rate limited", message)
+            self.assertNotIn("private example", message)
+
+    def test_request_budget_expires_minute_and_daily_windows(self):
+        budget = chatbot.RequestBudget()
+        with patch.object(chatbot, "monotonic", Mock()) as clock:
+            for minute in range(40):
+                clock.return_value = 60 * minute
+                self.assertTrue(all(budget.reserve() for _ in range(20)))
+                self.assertFalse(budget.reserve())
+            clock.return_value = 2400
+            self.assertFalse(budget.reserve())
+            clock.return_value = 86400
+            self.assertTrue(budget.reserve())
