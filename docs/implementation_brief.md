@@ -80,6 +80,23 @@ existing rows but does not apply source revisions. Raw snapshots are ignored
 by Git and must be supplied locally for the full integration check. No complete
 vintage archive or automated sync is implemented.
 
+## Milestone 5 paid-model cost update
+
+The December 4 [grounded evaluation](eval_m5.md) recorded 28,147 input
+tokens and 6,583 output tokens across 15 questions. Actual Groq Free
+inference cost was $0.00. The paid comparison uses Groq Developer
+`openai/gpt-oss-20b` at the listed $0.17 per million input tokens and
+$0.36 per million output tokens. [Groq published prices](https://console.groq.com/docs/models#production-models)
+
+My [baseline](baseline_log.md) describes a weekly decision workflow and my
+[usage log](usage_log.md) records two December 2 dashboard uses. Assuming
+two chatbot questions per week, one per use, and 52 weeks per year, I
+project 8.67 questions per month. Pricing the evaluation's observed
+token averages at that frequency gives **$0.00413 per month** in paid
+inference. This estimate assumes the same question mix and token use,
+with no caching discount. It excludes hosting, taxes, and any minimum
+charges.
+
 ## Screencast
 
 [Milestone 2 Loom screencast](https://www.loom.com/share/8d7ebcd1a555424c8294d346c0a7cfa7)

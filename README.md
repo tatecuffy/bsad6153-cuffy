@@ -187,6 +187,9 @@ Run the offline tests with `.venv/Scripts/python.exe -B -m unittest discover -s 
 See the [approved specification](docs/app_spec.md) and
 [code tour and personal verification steps](docs/code_tour.md).
 
+For the password-protected Milestone 5 database chatbot, see the
+[provider setup, tools, and limits](docs/chatbot_rules.md).
+
 ### Milestone 1 — World Bank Indicators API v2
 
 The current ingestion source is World Development Indicators, using annual

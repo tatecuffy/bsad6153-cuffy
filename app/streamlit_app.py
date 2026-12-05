@@ -8,6 +8,8 @@ import psycopg
 import streamlit as st
 from dotenv import load_dotenv
 
+from chatbot import render_chatbot
+
 from dashboard_data import (
     CACHE_TTL_SECONDS,
     INFLATION,
@@ -280,3 +282,6 @@ The source check is scheduled about every eight hours. On Render’s free tier, 
 service can sleep when idle, so the first visit may take about a minute.
 """
     )
+
+with st.expander("Chatbot"):
+    render_chatbot()
