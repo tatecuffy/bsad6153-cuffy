@@ -175,3 +175,16 @@ Streamlit chatbot. It correctly explained that 2005 was outside the
 supported range of **2010–2026**. The trace showed only the automatic
 freshness check, with **zero Groq calls** and **zero observation queries**.
 The response took **0.55 seconds** and cost **$0.00**. The retest passed.
+
+## My hosted verification after the startup fix
+
+I verified the [public Render site](https://bsad6153-project-oks8.onrender.com)
+in Microsoft Edge InPrivate after the automatic deployment of `943917b`.
+Both dashboards worked without authentication. The chatbot rejected an
+incorrect password, let me in with the correct password, and required
+authentication again after I signed out.
+
+The hosted chatbot returned **2.95%** for U.S. annual inflation in 2024.
+I verified the sources and freshness check. The trace recorded **two
+successful Groq model calls**, **no fallback**, **9.23 seconds** elapsed,
+and **$0.00** cost.

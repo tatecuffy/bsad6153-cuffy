@@ -449,5 +449,18 @@ command. Both returned HTTP 200 on the health endpoint and rendered the
 app with the safe missing-configuration message. These checks used no
 credentials and made no Groq or Supabase requests. All 71 offline tests
 passed. The graded evaluation CSV and chatbot security controls are
-unchanged. Hosted verification of the fix is pending my approval to
-publish it.
+unchanged. I approved publication of the fix. PR #10 merged into
+`main` at `943917b`, and Render deployed it automatically.
+
+### Personal hosted verification
+
+I verified the public site in Microsoft Edge InPrivate. Both dashboards
+worked without authentication. The chatbot rejected an incorrect
+password, granted access with the correct password, and required
+authentication again after I signed out.
+
+My hosted chatbot check returned **2.95%** for U.S. annual inflation in
+2024 and showed valid sources and a freshness check. I inspected the
+execution trace and confirmed two successful Groq model calls, no
+fallback, a **9.23-second** response time, and **$0.00** cost.
+[Hosted verification record](chatbot_rules.md#my-hosted-verification-after-the-startup-fix)
