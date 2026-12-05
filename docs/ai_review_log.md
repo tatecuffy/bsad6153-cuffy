@@ -427,3 +427,27 @@ successful retest separately from the original Part E failure.
 The Part D evaluation CSV, the 512-token completion limit, and the three
 documented Part D response-limit failures are unchanged.
 [Part E retest](chatbot_rules.md#my-personal-retest-after-the-fix)
+
+### Hosted Streamlit import correction — December 4, 2026
+
+I reported that the deployed Render site at `f670ff3` failed with
+`ModuleNotFoundError: No module named 'app'`. Codex reproduced the same
+traceback with the script directory available on Python's import path
+and the repository root absent. The Streamlit entry point imported
+`chatbot` as a top-level module, but that module imported its dependencies
+through the `app` package.
+
+Codex made the Streamlit entry point add the repository root when needed
+and use the same `app.*` imports as the evaluation runner. It preserved
+the existing Render startup command and removed the dashboard tests'
+top-level import alias. A new isolated regression test exercises the
+previously failing import conditions.
+
+Codex opened actual Streamlit sessions from a clean temporary source
+copy using the Render-style console command and the local Python module
+command. Both returned HTTP 200 on the health endpoint and rendered the
+app with the safe missing-configuration message. These checks used no
+credentials and made no Groq or Supabase requests. All 71 offline tests
+passed. The graded evaluation CSV and chatbot security controls are
+unchanged. Hosted verification of the fix is pending my approval to
+publish it.
