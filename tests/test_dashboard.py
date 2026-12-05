@@ -2,10 +2,12 @@
 
 import json
 import os
+import subprocess
 import sys
 import unittest
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
+from pathlib import Path
 from unittest.mock import patch
 
 import psycopg
@@ -103,17 +105,45 @@ class DashboardDataTests(unittest.TestCase):
         conn.execute.assert_called_with(data.ANNUAL_SQL, (2018, 2024, data.INFLATION, ["ARG", "USA"]))
 
 
+class StreamlitStartupTests(unittest.TestCase):
+    def test_script_imports_when_only_app_directory_is_on_path(self):
+        entry = Path(__file__).resolve().parents[1] / "app" / "streamlit_app.py"
+        probe = """
+import runpy
+import sys
+from pathlib import Path
+from unittest.mock import patch
+
+entry = Path(sys.argv[1])
+assert str(entry.parents[1]) not in sys.path
+sys.path.insert(0, str(entry.parent))
+
+class ImportsComplete(Exception):
+    pass
+
+try:
+    with patch("dotenv.load_dotenv", side_effect=ImportsComplete):
+        runpy.run_path(str(entry), run_name="__main__")
+except ImportsComplete:
+    assert "app.chatbot" in sys.modules
+    assert "app.dashboard_data" in sys.modules
+    assert "chatbot" not in sys.modules
+    assert "dashboard_data" not in sys.modules
+else:
+    raise AssertionError("Startup did not reach environment initialization")
+"""
+        result = subprocess.run(
+            [sys.executable, "-I", "-B", "-c", probe, str(entry)],
+            capture_output=True, text=True, timeout=30,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+
 class StreamlitDashboardTests(unittest.TestCase):
     def setUp(self):
         st.cache_data.clear()
         self.addCleanup(st.cache_data.clear)
         self.enterContext(patch("dotenv.load_dotenv"))
-        previous = sys.modules.get("dashboard_data")
-        sys.modules["dashboard_data"] = data
-        if previous is None:
-            self.addCleanup(sys.modules.pop, "dashboard_data", None)
-        else:
-            self.addCleanup(sys.modules.__setitem__, "dashboard_data", previous)
         self.enterContext(patch.object(data, "load_countries", lambda: COUNTRIES))
         self.enterContext(patch.object(data, "load_last_success", lambda: NOW - timedelta(days=30)))
         self.calls = []

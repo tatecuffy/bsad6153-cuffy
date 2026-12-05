@@ -1,5 +1,6 @@
 """Public Streamlit dashboard for annual World Bank economic indicators."""
 
+import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -8,9 +9,13 @@ import psycopg
 import streamlit as st
 from dotenv import load_dotenv
 
-from chatbot import render_chatbot
+REPO_ROOT = Path(__file__).resolve().parents[1]
+# The Streamlit console command can add only the script directory to sys.path.
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
 
-from dashboard_data import (
+from app.chatbot import render_chatbot
+from app.dashboard_data import (
     CACHE_TTL_SECONDS,
     INFLATION,
     UNEMPLOYMENT,
@@ -25,7 +30,7 @@ from dashboard_data import (
     valid_selection,
 )
 
-load_dotenv(Path(__file__).resolve().parents[1] / ".env")
+load_dotenv(REPO_ROOT / ".env")
 st.set_page_config(page_title="Small Business Economic Data Assistant", layout="wide")
 
 current_year = datetime.now(timezone.utc).year
