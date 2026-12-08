@@ -62,6 +62,11 @@ def request_budget():
     return RequestBudget()
 
 
+def signed_in():
+    return bool(os.environ.get("APP_PASSWORD", "").strip()
+                and st.session_state.get("chat_authenticated", False))
+
+
 def request_answer(api_key, model, question, trace=None):
     trace = trace if trace is not None else []
     if decline := unsupported_answer(question) or unsupported_observation_year(question):
@@ -206,7 +211,7 @@ def render_chatbot():
         return
 
     state = st.session_state
-    if not state.get("chat_authenticated", False):
+    if not signed_in():
         if monotonic() < state.get("chat_login_retry_at", 0):
             st.info("Too many sign-in attempts. Wait 30 seconds and refresh the sign-in form.")
             st.button("Refresh sign-in form")
@@ -230,6 +235,8 @@ def render_chatbot():
     if st.button("Sign out"):
         state.chat_authenticated = False
         state.pop("chat_history", None)
+        state.pop("agent_last_run", None)
+        state.pop("agent_review_message", None)
         st.rerun()
 
     used = state.get("chat_questions_used", 0)

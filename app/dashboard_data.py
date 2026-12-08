@@ -46,17 +46,23 @@ class DataUnavailable(Exception):
 
 
 @contextmanager
-def reader():
-    url = os.environ.get("APP_DATABASE_URL")
+def database_connection(variable, expected_role, *, read_only, connect_timeout=5,
+                        statement_timeout_ms=5000):
+    url = os.environ.get(variable)
     if not url:
         raise DataUnavailable()
-    with psycopg.connect(url, connect_timeout=5) as conn:
-        conn.read_only = True
-        conn.execute("SET LOCAL statement_timeout = '5s'")
+    with psycopg.connect(url, connect_timeout=connect_timeout) as conn:
+        conn.read_only = read_only
+        conn.execute("SELECT set_config('statement_timeout', %s, true)",
+                     (str(statement_timeout_ms),))
         role = conn.execute("SELECT current_user").fetchone()[0]
-        if role != "app_reader":
+        if role != expected_role:
             raise DataUnavailable()
         yield conn
+
+
+def reader():
+    return database_connection("APP_DATABASE_URL", "app_reader", read_only=True)
 
 
 def load_countries():

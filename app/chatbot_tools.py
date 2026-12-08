@@ -143,8 +143,8 @@ def get_annual_observations(country, indicator, start_year, end_year):
     return _select(ANNUAL_SQL, (start_year, end_year, _indicator(indicator), _country(country), MAX_ROWS))
 
 
-def get_latest_observation(country, indicator):
-    return _select(LATEST_SQL, (_country(country), _indicator(indicator)))
+def get_latest_observation(country, indicator, *, select=None):
+    return (select or _select)(LATEST_SQL, (_country(country), _indicator(indicator)))
 
 
 def get_year_availability(country, indicator, year):
@@ -176,8 +176,8 @@ def compare_indicators(operation, start_year, end_year=None, indicator=None, fir
     return _select(RANK_SQL, (operation, _indicator(indicator), start_year, end_year, years, operation, MAX_ROWS))
 
 
-def get_data_freshness():
-    return _select(FRESHNESS_SQL, ("success",))
+def get_data_freshness(*, select=None):
+    return (select or _select)(FRESHNESS_SQL, ("success",))
 
 
 COUNTRY = {"type": "string", "pattern": "^[A-Z]{3}$",

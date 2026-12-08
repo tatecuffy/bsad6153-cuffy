@@ -69,4 +69,36 @@ CREATE TABLE public.observations (
     CONSTRAINT observations_audit_order CHECK (last_updated_at >= first_seen_at)
 );
 
+CREATE TABLE public.agent_runs (
+    run_id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    started_at timestamptz NOT NULL DEFAULT now(),
+    finished_at timestamptz,
+    status text NOT NULL DEFAULT 'running'
+        CHECK (status IN ('running', 'completed', 'stopped', 'failed')),
+    goal text NOT NULL CHECK (btrim(goal) <> ''),
+    steps jsonb NOT NULL DEFAULT '[]'::jsonb CHECK (jsonb_typeof(steps) = 'array'),
+    tokens_in integer CHECK (tokens_in >= 0),
+    tokens_out integer CHECK (tokens_out >= 0),
+    cost_usd numeric NOT NULL DEFAULT 0 CHECK (cost_usd >= 0),
+    CHECK (finished_at IS NULL OR finished_at >= started_at),
+    CHECK ((status = 'running') = (finished_at IS NULL))
+);
+
+CREATE TABLE public.agent_proposals (
+    proposal_id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    run_id bigint NOT NULL REFERENCES public.agent_runs (run_id) ON DELETE RESTRICT,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    content text NOT NULL CHECK (btrim(content) <> ''),
+    evidence jsonb NOT NULL CHECK (jsonb_typeof(evidence) = 'object'),
+    status text NOT NULL DEFAULT 'pending'
+        CHECK (status IN ('pending', 'accepted', 'rejected')),
+    reviewed_at timestamptz,
+    reviewer_note text,
+    CHECK ((status = 'pending') = (reviewed_at IS NULL)),
+    CHECK (reviewed_at IS NULL OR reviewed_at >= created_at)
+);
+
+ALTER TABLE public.agent_runs ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.agent_proposals ENABLE ROW LEVEL SECURITY;
+
 COMMIT;

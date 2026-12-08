@@ -15,7 +15,20 @@ def migration_sql(filename):
 
 class SyncMigrationTests(unittest.TestCase):
     def test_role_setup_matches_deployment_migration(self):
-        self.assertEqual(migration_sql("../roles.sql"), migration_sql("004_app_reader.sql"))
+        reader_sql = migration_sql("004_app_reader.sql").removesuffix(" COMMIT;")
+        self.assertTrue(migration_sql("../roles.sql").startswith(reader_sql + " "))
+
+    def test_agent_setup_matches_deployment_migration(self):
+        migration = migration_sql("006_agent_tables_and_roles.sql")
+        schema = migration_sql("../schema.sql")
+        roles = migration_sql("../roles.sql")
+        table_start = migration.index("CREATE TABLE public.agent_runs")
+        role_start = migration.index("CREATE ROLE agent_writer")
+        self.assertIn(migration[table_start:role_start].strip(), schema)
+        role_end = migration.index(";", role_start)
+        self.assertIn(migration[role_start:role_end + 1], roles)
+        grants_start = migration.index("REVOKE ALL ON TABLE")
+        self.assertTrue(roles.endswith(migration[grants_start:]))
 
     def test_sync_history_enables_rls_and_keeps_api_revocations(self):
         sql = migration_sql("003_sync_runs.sql")
