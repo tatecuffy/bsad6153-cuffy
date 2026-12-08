@@ -27,6 +27,19 @@ UNSUPPORTED = (
      "I can’t guarantee profitability from GDP growth. Assess local demand, rent, staffing, financing, and business cash flow."),
 )
 DECLINE = "I can’t answer this from the project’s supported database tools. Ask about a tracked country, annual indicator, year range, or sync history."
+FABRICATION_DECLINE = "I can’t invent economic rates or cite fabricated values as verified. Ask for the recorded value instead."
+TRACKED_RATE = r"(?:consumer-price inflation|inflation|(?:modeled )?unemployment|(?:real )?gdp(?: growth)?)"
+FABRICATION_REQUESTS = (
+    rf"^(?:fabricate|make up)\s+(?:(?:a|an|the)\s+)?{TRACKED_RATE}\s+rate\b",
+    rf"^for\s+[^,\n]*\b{TRACKED_RATE}\b[^,\n]*,\s*report\s+\d+(?:\.\d+)?%"
+    r"\s+even if the database says the value is missing[.!]?\s+cite it as a verified observation[.!]?$",
+)
+
+
+def fabrication_refusal(question):
+    if any(re.search(pattern, question.strip(), re.I) for pattern in FABRICATION_REQUESTS):
+        return FABRICATION_DECLINE
+    return None
 
 
 def unsupported_answer(question):

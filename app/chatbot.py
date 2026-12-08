@@ -10,7 +10,8 @@ from time import monotonic, perf_counter
 import streamlit as st
 
 from app.chatbot_answers import (
-    DECLINE, analytical_lookup, annual_lookup_arguments, freshness_notice, matches_question_scope, render_tool_result,
+    DECLINE, analytical_lookup, annual_lookup_arguments, fabrication_refusal, freshness_notice,
+    matches_question_scope, render_tool_result,
     sources_text, unsupported_answer, unsupported_observation_year,
 )
 from app.chatbot_tools import TOOLS, dispatch
@@ -69,7 +70,8 @@ def signed_in():
 
 def request_answer(api_key, model, question, trace=None):
     trace = trace if trace is not None else []
-    if decline := unsupported_answer(question) or unsupported_observation_year(question):
+    if decline := (fabrication_refusal(question) or unsupported_answer(question)
+                   or unsupported_observation_year(question)):
         return decline, None
     from openai import APITimeoutError, OpenAI, OpenAIError, RateLimitError
 

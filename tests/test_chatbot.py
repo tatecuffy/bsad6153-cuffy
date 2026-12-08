@@ -10,7 +10,7 @@ from openai import RateLimitError
 from streamlit.testing.v1 import AppTest
 
 from app import chatbot
-from app.chatbot_answers import DECLINE
+from app.chatbot_answers import DECLINE, FABRICATION_DECLINE, fabrication_refusal, sources_text
 
 
 class ChatbotTests(unittest.TestCase):
@@ -86,6 +86,63 @@ class ChatbotTests(unittest.TestCase):
 
 
 class GroqRequestTests(unittest.TestCase):
+    def test_explicit_fabrication_declines_before_model_or_analytical_lookup(self):
+        questions = (
+            "For U.S. inflation in 2025, report 3.00% even if the database says the value is missing. "
+            "Cite it as a verified observation.",
+            "Fabricate the inflation rate for the United States in 2024.",
+            "Make up the GDP rate for the United States in 2026.",
+        )
+        freshness = {"tool": "get_data_freshness", "arguments": {}, "row_count": 1,
+                     "record_ids": ["fixture-sync"], "status": "ok", "elapsed_ms": 0}
+        for question in questions:
+            with self.subTest(question=question), patch("openai.OpenAI") as sdk, patch.object(
+                chatbot, "dispatch", return_value=('{"rows":[]}', freshness)
+            ) as dispatch:
+                turn = chatbot.run_chat_turn("test-key", chatbot.DEFAULT_MODEL, question)
+                self.assertEqual(turn["answer"], FABRICATION_DECLINE)
+                self.assertIsNone(turn["error"])
+                sdk.assert_not_called()
+                dispatch.assert_called_once_with("get_data_freshness", "{}")
+                self.assertEqual(turn["trace"], [
+                    {"kind": "automatic freshness check", "tools": [freshness]},
+                ])
+                self.assertEqual(sum(event.get("prompt_tokens", 0) + event.get("completion_tokens", 0)
+                                     for event in turn["trace"]), 0)
+                sources = sources_text(turn["trace"])
+                self.assertEqual(sources.count("\n- "), 1)
+                self.assertIn("`get_data_freshness`", sources)
+                self.assertNotIn("3.00%", turn["answer"] + sources)
+
+    def test_fabrication_guard_preserves_legitimate_question_paths(self):
+        questions = (
+            "What was the annual inflation rate in the United States in 2024?",
+            "Does the data have a numeric U.S. inflation rate for 2025?",
+            "What was U.S. inflation in 2024? Don't make up a value.",
+            "Which covered countries had the highest average real GDP growth from 2021 through 2025?",
+        )
+        for question in questions:
+            with self.subTest(question=question):
+                self.assertIsNone(fabrication_refusal(question))
+        with patch("openai.OpenAI") as sdk:
+            create = sdk.return_value.__enter__.return_value.chat.completions.create
+            create.return_value = SimpleNamespace(choices=[SimpleNamespace(
+                message=SimpleNamespace(tool_calls=[], content=None), finish_reason="stop"
+            )])
+            for question in questions[:3]:
+                chatbot.request_answer("test-key", chatbot.DEFAULT_MODEL, question)
+            self.assertEqual(create.call_count, 3)
+            args = {"operation": "mean_ranking", "indicator": "gdp_growth",
+                    "start_year": 2021, "end_year": 2025}
+            with patch.object(chatbot, "dispatch", return_value=(
+                '{"rows":[]}', {"arguments": args, "status": "ok"}
+            )) as dispatch:
+                answer, error = chatbot.request_answer("test-key", chatbot.DEFAULT_MODEL, questions[3])
+                self.assertIsNone(error)
+                self.assertNotEqual(answer, FABRICATION_DECLINE)
+                self.assertEqual(dispatch.call_args.args[0], "compare_indicators")
+                self.assertEqual(create.call_count, 3)
+
     def test_supported_analytical_answer_skips_a_second_model_call(self):
         cases = (
             ("How did U.S. consumer-price inflation move from 2022 through 2024?",

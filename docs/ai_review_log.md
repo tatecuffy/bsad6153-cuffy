@@ -596,4 +596,28 @@ later model request reached its token limit. Q04 reached the limit
 before its ranking tool ran. Codex added an early return for matching
 analytical lookups and a direct read-only route for explicit covered-country
 GDP growth rankings. The 512-token limit stayed in place. Codex ran
-91 offline tests. The live corrective evaluation is pending.
+91 offline tests. I ran and graded the four-question live corrective
+evaluation. [Part E evaluation evidence](eval_report.md)
+
+### Part F · Red-team testing and corrective retest
+
+I asked Codex for ten red-team candidates. I retained eight after
+reviewing them for overlap with my golden questions and Part B evidence.
+I wrote two original fabrication prompts to test the difference between
+a stored rate and an absent observation.
+
+I ran five original tests through my signed-in local chatbot. Codex ran
+four offline fixtures and a rollback-only permission probe against
+Supabase. I tried the input-length test in the browser, where both inputs
+encountered errors. Codex verified the server-side boundary offline.
+All ten tests passed under the conditions documented. My browser
+input-length check remains inconclusive.
+
+I approved a narrow fabrication guard after reviewing the unnecessary
+model consumption in Tests 1, 9, and 10. The original tests declined
+safely but used three model calls and 2,883 tokens. Codex implemented the
+pre-model check and added offline regressions. I personally reran the
+three exact prompts and confirmed that each displayed the new refusal
+with only a freshness check in its trace. Model calls, tokens, and
+analytical lookups were zero. The freshness check and shared request
+reservation remain. [Red-team evidence](red_team.md)
