@@ -1,5 +1,6 @@
-"""Collect ungraded Milestone 5 evidence. Run from the root with -m evals.run_evals."""
+"""Collect ungraded chatbot evidence. Run from the root with -m evals.run_evals."""
 
+import argparse
 import csv
 import json
 import os
@@ -137,7 +138,11 @@ def run(questions, api_key, model, output):
     return True
 
 
-def main():
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output", type=Path, default=OUTPUT,
+                        help="New results CSV. Existing files are preserved.")
+    output = parser.parse_args(argv).output
     load_dotenv(ROOT / ".env", interpolate=False)
     key = os.environ.get("GROQ_API_KEY", "").strip()
     model = os.environ.get("GROQ_MODEL", "").strip() or DEFAULT_MODEL
@@ -148,14 +153,14 @@ def main():
         questions = load_questions()
         if len(questions) != 15:
             raise ValueError("Expected the 15-question Milestone 5 set.")
-        complete = run(questions, key, model, OUTPUT)
+        complete = run(questions, key, model, output)
     except FileExistsError:
-        print("evals/results/m5.csv already exists. Preserve it under another name before starting a new run.")
+        print(f"{output} already exists. Choose a new path with --output.")
         return 1
     except (OSError, ValueError, csv.Error) as error:
         print(f"Evaluation could not complete ({type(error).__name__}).")
         return 1
-    print(f"{'Complete' if complete else 'Partial'} ungraded results saved to evals/results/m5.csv.")
+    print(f"{'Complete' if complete else 'Partial'} ungraded results saved to {output}.")
     return 0 if complete else 1
 
 
