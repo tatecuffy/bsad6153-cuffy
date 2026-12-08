@@ -73,6 +73,29 @@ def annual_lookup_arguments(question):
     }
 
 
+def analytical_lookup(question):
+    """Identify requests that one specific database tool can fully answer."""
+    year_range = r"(20\d{2})(?:\s+(?:through|to)\s+|\s*[-–—]\s*)(20\d{2})"
+    patterns = (
+        (r"which covered countries had the highest average (?:real )?gdp growth (?:from |in )?",
+         "compare_indicators", {"indicator": "gdp_growth", "operation": "mean_ranking"}),
+        (r"which covered countries had the highest average inflation (?:from |in )?",
+         "compare_indicators", {"indicator": "inflation", "operation": "mean_ranking"}),
+        (r"which covered countries had the most variable annual (?:real )?gdp growth (?:from |in )?",
+         "compare_indicators", {"indicator": "gdp_growth", "operation": "volatility_ranking"}),
+        (r"how did (?:u\.s\.|united states) (?:consumer-price )?inflation move from ",
+         "get_annual_observations", {"indicator": "inflation", "country": "USA"}),
+    )
+    for pattern, tool, args in patterns:
+        match = re.fullmatch(pattern + year_range + r"\??", question.strip(), re.I)
+        if match:
+            start, end = map(int, match.groups())
+            first, last = observation_year_bounds()
+            if first <= start <= end <= last:
+                return tool, {**args, "start_year": start, "end_year": end}
+    return None
+
+
 def matches_question_scope(question, tool, raw_arguments):
     """Reject obvious mismatches with explicitly requested indicators and years."""
     try:

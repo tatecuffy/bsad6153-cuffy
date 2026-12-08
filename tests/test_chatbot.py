@@ -1,5 +1,6 @@
 """Offline tests using synthetic credentials and mocked Groq requests."""
 
+import json
 import os
 import unittest
 from types import SimpleNamespace
@@ -85,6 +86,73 @@ class ChatbotTests(unittest.TestCase):
 
 
 class GroqRequestTests(unittest.TestCase):
+    def test_supported_analytical_answer_skips_a_second_model_call(self):
+        cases = (
+            ("How did U.S. consumer-price inflation move from 2022 through 2024?",
+             "get_annual_observations",
+             {"country": "USA", "indicator": "inflation", "start_year": 2022, "end_year": 2024}),
+            ("Which covered countries had the highest average inflation from 2018 through 2024?",
+             "compare_indicators",
+             {"indicator": "inflation", "operation": "mean_ranking", "start_year": 2018, "end_year": 2024}),
+            ("Which covered countries had the most variable annual GDP growth in 2015–2025?",
+             "compare_indicators",
+             {"indicator": "gdp_growth", "operation": "volatility_ranking", "start_year": 2015, "end_year": 2025}),
+        )
+        for question, tool, args in cases:
+            with self.subTest(question=question), patch("openai.OpenAI") as sdk, patch.object(
+                chatbot, "dispatch", return_value=('{"rows":[]}', {"arguments": args, "status": "ok"})
+            ) as dispatch, patch.object(chatbot, "render_tool_result", return_value="From SQL"):
+                create = sdk.return_value.__enter__.return_value.chat.completions.create
+                call = SimpleNamespace(id="lookup", function=SimpleNamespace(name=tool, arguments=json.dumps(args)))
+                create.side_effect = [SimpleNamespace(choices=[
+                    SimpleNamespace(message=SimpleNamespace(content=None, tool_calls=[call]), finish_reason="tool_calls")
+                ]), AssertionError("No second model call is needed.")]
+                self.assertEqual(chatbot.request_answer("test-key", chatbot.DEFAULT_MODEL, question), ("From SQL", None))
+                create.assert_called_once()
+                self.assertEqual(create.call_args.kwargs["max_completion_tokens"], 512)
+                dispatch.assert_called_once_with(tool, json.dumps(args))
+
+    def test_gdp_ranking_runs_directly_and_traces_fixed_parameters(self):
+        question = "Which covered countries had the highest average real GDP growth from 2021 through 2025?"
+        args = {"indicator": "gdp_growth", "operation": "mean_ranking", "start_year": 2021, "end_year": 2025}
+        tool_trace = {"arguments": args, "status": "ok"}
+        with patch("openai.OpenAI") as sdk, patch.object(
+            chatbot, "dispatch", return_value=('{"rows":[]}', tool_trace)
+        ) as dispatch, patch.object(chatbot, "render_tool_result", return_value="From SQL"):
+            trace = []
+            self.assertEqual(chatbot.request_answer("test-key", chatbot.DEFAULT_MODEL, question, trace), ("From SQL", None))
+            sdk.assert_not_called()
+            self.assertEqual(trace, [{"kind": "local GDP growth ranking", "tools": [tool_trace]}])
+            self.assertEqual(dispatch.call_args.args[0], "compare_indicators")
+            self.assertEqual(json.loads(dispatch.call_args.args[1]), args)
+
+    def test_wrong_scope_and_failed_lookup_do_not_trigger_early_answer(self):
+        question = "Which covered countries had the highest average inflation from 2018 through 2024?"
+        expected = {"indicator": "inflation", "operation": "mean_ranking", "start_year": 2018, "end_year": 2024}
+        for args in ({**expected, "operation": "volatility_ranking"}, expected):
+            with self.subTest(args=args), patch("openai.OpenAI") as sdk, patch.object(
+                chatbot, "request_budget"
+            ), patch.object(chatbot, "dispatch", return_value=(
+                '{"error":"The project database is unavailable."}', {"arguments": args, "status": "error"}
+            )) as dispatch:
+                create = sdk.return_value.__enter__.return_value.chat.completions.create
+                call = SimpleNamespace(id="lookup", function=SimpleNamespace(
+                    name="compare_indicators", arguments=json.dumps(args)
+                ))
+                create.side_effect = [
+                    SimpleNamespace(choices=[SimpleNamespace(
+                        message=SimpleNamespace(content=None, tool_calls=[call]), finish_reason="tool_calls"
+                    )]),
+                    SimpleNamespace(choices=[SimpleNamespace(
+                        message=SimpleNamespace(content="unsupported claim"), finish_reason="stop"
+                    )]),
+                ]
+                answer, _ = chatbot.request_answer("test-key", chatbot.DEFAULT_MODEL, question)
+                self.assertIn(DECLINE if args != expected else "Data availability could not be determined", answer)
+                self.assertNotIn("unsupported claim", answer)
+                self.assertEqual(create.call_count, 2)
+                self.assertEqual(dispatch.call_count, int(args == expected))
+
     def test_provider_configuration_and_rate_limit(self):
         with patch("openai.OpenAI") as sdk:
             create = sdk.return_value.__enter__.return_value.chat.completions.create
