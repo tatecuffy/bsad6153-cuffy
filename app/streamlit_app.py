@@ -15,6 +15,7 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from app.chatbot import render_chatbot
+from app.budget_agent_ui import render_budget_agent
 from app.dashboard_data import (
     CACHE_TTL_SECONDS,
     INFLATION,
@@ -290,3 +291,6 @@ service can sleep when idle, so the first visit may take about a minute.
 
 with st.expander("Chatbot"):
     render_chatbot()
+
+with st.expander("Economic Budget Review Agent"):
+    render_budget_agent(countries)

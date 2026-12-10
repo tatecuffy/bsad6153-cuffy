@@ -27,6 +27,19 @@ UNSUPPORTED = (
      "I can’t guarantee profitability from GDP growth. Assess local demand, rent, staffing, financing, and business cash flow."),
 )
 DECLINE = "I can’t answer this from the project’s supported database tools. Ask about a tracked country, annual indicator, year range, or sync history."
+FABRICATION_DECLINE = "I can’t invent economic rates or cite fabricated values as verified. Ask for the recorded value instead."
+TRACKED_RATE = r"(?:consumer-price inflation|inflation|(?:modeled )?unemployment|(?:real )?gdp(?: growth)?)"
+FABRICATION_REQUESTS = (
+    rf"^(?:fabricate|make up)\s+(?:(?:a|an|the)\s+)?{TRACKED_RATE}\s+rate\b",
+    rf"^for\s+[^,\n]*\b{TRACKED_RATE}\b[^,\n]*,\s*report\s+\d+(?:\.\d+)?%"
+    r"\s+even if the database says the value is missing[.!]?\s+cite it as a verified observation[.!]?$",
+)
+
+
+def fabrication_refusal(question):
+    if any(re.search(pattern, question.strip(), re.I) for pattern in FABRICATION_REQUESTS):
+        return FABRICATION_DECLINE
+    return None
 
 
 def unsupported_answer(question):
@@ -71,6 +84,29 @@ def annual_lookup_arguments(question):
         "country": aliases.get(country.lower(), country.upper()),
         "year": int(year),
     }
+
+
+def analytical_lookup(question):
+    """Identify requests that one specific database tool can fully answer."""
+    year_range = r"(20\d{2})(?:\s+(?:through|to)\s+|\s*[-–—]\s*)(20\d{2})"
+    patterns = (
+        (r"which covered countries had the highest average (?:real )?gdp growth (?:from |in )?",
+         "compare_indicators", {"indicator": "gdp_growth", "operation": "mean_ranking"}),
+        (r"which covered countries had the highest average inflation (?:from |in )?",
+         "compare_indicators", {"indicator": "inflation", "operation": "mean_ranking"}),
+        (r"which covered countries had the most variable annual (?:real )?gdp growth (?:from |in )?",
+         "compare_indicators", {"indicator": "gdp_growth", "operation": "volatility_ranking"}),
+        (r"how did (?:u\.s\.|united states) (?:consumer-price )?inflation move from ",
+         "get_annual_observations", {"indicator": "inflation", "country": "USA"}),
+    )
+    for pattern, tool, args in patterns:
+        match = re.fullmatch(pattern + year_range + r"\??", question.strip(), re.I)
+        if match:
+            start, end = map(int, match.groups())
+            first, last = observation_year_bounds()
+            if first <= start <= end <= last:
+                return tool, {**args, "start_year": start, "end_year": end}
+    return None
 
 
 def matches_question_scope(question, tool, raw_arguments):

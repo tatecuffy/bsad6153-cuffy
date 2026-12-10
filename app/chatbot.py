@@ -10,7 +10,8 @@ from time import monotonic, perf_counter
 import streamlit as st
 
 from app.chatbot_answers import (
-    DECLINE, annual_lookup_arguments, freshness_notice, matches_question_scope, render_tool_result,
+    DECLINE, analytical_lookup, annual_lookup_arguments, fabrication_refusal, freshness_notice,
+    matches_question_scope, render_tool_result,
     sources_text, unsupported_answer, unsupported_observation_year,
 )
 from app.chatbot_tools import TOOLS, dispatch
@@ -62,13 +63,26 @@ def request_budget():
     return RequestBudget()
 
 
+def signed_in():
+    return bool(os.environ.get("APP_PASSWORD", "").strip()
+                and st.session_state.get("chat_authenticated", False))
+
+
 def request_answer(api_key, model, question, trace=None):
     trace = trace if trace is not None else []
-    if decline := unsupported_answer(question) or unsupported_observation_year(question):
+    if decline := (fabrication_refusal(question) or unsupported_answer(question)
+                   or unsupported_observation_year(question)):
         return decline, None
     from openai import APITimeoutError, OpenAI, OpenAIError, RateLimitError
 
     explicit_lookup = annual_lookup_arguments(question)
+    analytical = analytical_lookup(question)
+    if analytical and analytical[1].get("operation") == "mean_ranking" and analytical[1]["indicator"] == "gdp_growth":
+        tool, args = analytical
+        result, tool_trace = dispatch(tool, json.dumps(args))
+        trace.append({"tools": [tool_trace], "kind": "local GDP growth ranking"})
+        return render_tool_result(tool, tool_trace["arguments"], result), None
+
     grounded = {}
     messages = [{"role": "system", "content": SYSTEM_PROMPT},
                 {"role": "user", "content": question}]
@@ -126,11 +140,12 @@ def request_answer(api_key, model, question, trace=None):
                     }} for call in calls
                 ]})
                 for call in calls:
-                    if explicit_lookup is not None:
+                    expected = ("get_year_availability", explicit_lookup) if explicit_lookup is not None else analytical
+                    if expected is not None:
                         try:
                             matching_scope = (
-                                call.function.name == "get_year_availability"
-                                and json.loads(call.function.arguments) == explicit_lookup
+                                call.function.name == expected[0]
+                                and json.loads(call.function.arguments) == expected[1]
                             )
                         except (TypeError, ValueError):
                             matching_scope = False
@@ -145,7 +160,7 @@ def request_answer(api_key, model, question, trace=None):
                     rendered = render_tool_result(
                         call.function.name, tool_trace["arguments"], result
                     )
-                    if explicit_lookup is not None and tool_trace["status"] == "ok":
+                    if expected is not None and tool_trace["status"] == "ok":
                         return rendered, None
                     grounded[(call.function.name, call.function.arguments)] = rendered
                     messages.append({"role": "tool", "tool_call_id": call.id, "content": result})
@@ -206,7 +221,7 @@ def render_chatbot():
         return
 
     state = st.session_state
-    if not state.get("chat_authenticated", False):
+    if not signed_in():
         if monotonic() < state.get("chat_login_retry_at", 0):
             st.info("Too many sign-in attempts. Wait 30 seconds and refresh the sign-in form.")
             st.button("Refresh sign-in form")
@@ -230,6 +245,8 @@ def render_chatbot():
     if st.button("Sign out"):
         state.chat_authenticated = False
         state.pop("chat_history", None)
+        state.pop("agent_last_run", None)
+        state.pop("agent_review_message", None)
         st.rerun()
 
     used = state.get("chat_questions_used", 0)

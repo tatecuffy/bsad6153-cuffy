@@ -1,0 +1,4 @@
+task_id,task,country,mode,sync_run_id,success_criteria
+A01,U.S. briefing,USA,Current economic briefing,,"Saves a pending proposal; rates, years, and record IDs match database evidence; distinguishes the latest numeric inflation rate from the reported missing 2025 value; completes within six steps and at most one Groq request."
+A02,Canada briefing,CAN,Current economic briefing,,"Saves a pending proposal; all three rates, years, and record IDs match database evidence; review topics are supported by their cited indicators; completes within six steps and at most one Groq request."
+A03,No-update stop,USA,Observation change review,6d22622d-7a93-4ed0-8195-8f438ba1809e,"With fresh data, stops at Step 3 after finding zero qualifying updates in the December 6 sync window; records the stop reason; makes zero Groq requests and creates no proposal."

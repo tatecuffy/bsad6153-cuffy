@@ -464,3 +464,160 @@ My hosted chatbot check returned **2.95%** for U.S. annual inflation in
 execution trace and confirmed two successful Groq model calls, no
 fallback, a **9.23-second** response time, and **$0.00** cost.
 [Hosted verification record](chatbot_rules.md#my-hosted-verification-after-the-startup-fix)
+
+## Milestone 6
+
+### Part C · Fixed budget review workflow
+
+I asked Codex to review my approved design, database grants, and existing
+chatbot tools and present a plan before writing code. I approved the
+two-mode fixed workflow and required that review topics be supported by
+their cited observations. I kept human approval and the Part B database
+permissions in place.
+
+Codex implemented the signed-in agent panel, six-step workflow, limits,
+run traces, and restricted review actions. It reused the Milestone 5
+freshness and observation tools. The model selects review topics from an
+allowed list. Python checks the citations and renders the factual
+proposal text. Changes to observation rows leave prior numeric values
+unknown in the current database.
+
+Codex ran 87 offline tests successfully, including mocked database and
+model cases and a Streamlit sign-in regression check. I later approved
+and performed controlled live tests in local Streamlit. My Part B
+database checks are recorded separately in the design document.
+[Agent design and verification](agent_design.md#part-c--local-implementation)
+
+### Part C · First live briefing rejection and correction
+
+I ran a United States current economic briefing in local Streamlit.
+Steps 1–4 succeeded. The run recorded one Groq request, 335 input
+tokens, 206 output tokens, and $0.00. The database recheck returned
+all four retrieved observations (290, 289, 609, and 929).
+Step 5 rejected the draft and Step 6 did not run. I retained the
+original failed run and trace.
+
+Codex reproduced a format mismatch offline. The request encoded
+observation IDs as strings, while validation required integers.
+Integer citations for the matching numeric series passed. Quoted IDs
+and citing the reported NULL (record 289) for an inflation topic
+were rejected. The original Groq draft was not recorded, so the
+exact cause of the live rejection remains unconfirmed.
+
+I approved sending integer IDs, explicitly requesting integers in
+the response, and logging fixed rejection codes. Codex implemented
+the correction and used the four retrieved U.S. observations in a
+regression test. All 88 offline tests passed. My live verification is
+recorded below.
+
+### Part C · Live no-update stop
+
+I tested the United States observation change review with the December 6
+sync window. The trace showed a stop at Step 3, zero updated observations,
+zero Groq requests, and no new proposal. Proposal #6 was accidentally
+generated during an earlier run and remained pending. I kept it separate
+from the no-update result.
+[Live stop verification](agent_design.md#live-change-review-stop)
+
+### Part C · Live current-briefing verification
+
+I inspected pending proposal #6 from run #7 for the United States.
+All six steps succeeded. I matched all four observation IDs, years,
+and values to the evidence and confirmed the missing 2025 inflation
+label. Step 5 validated the evidence and Step 6 saved the proposal.
+The trace recorded one Groq request, 348 input tokens, 129 output
+tokens, $0.00 cost, and 2,233 milliseconds of combined step duration.
+I left the proposal pending for the review checks.
+[Live briefing verification](agent_design.md#live-current-briefing-verification)
+
+I generated proposal #7 in the same mode and confirmed that all six
+steps passed and that the figures, evidence IDs, missing-value labels,
+and topics matched proposal #6. I observed one Groq request, 348 input
+tokens, 120 output tokens, $0.00, and 2,126 milliseconds of combined step
+duration. Codex verified through the read-only reader connection that
+proposal #7 was linked to completed run #9 and both proposals were pending.
+
+I accepted proposal #6 in local Streamlit and verified the accepted status,
+my reviewer note, the review timestamp, and the removal of the review buttons.
+Codex confirmed the saved status, note, and UTC timestamp through a read-only
+query. Proposal #7 remained pending.
+[Live acceptance verification](agent_design.md#live-acceptance-verification)
+
+I rejected proposal #7 in local Streamlit and verified the rejected
+status, my reviewer note, the review timestamp, and the removal of the
+review buttons. Codex confirmed the saved rejection, note, and UTC
+timestamp through the read-only reader connection and verified that
+proposal #6 remained accepted.
+[Live rejection verification](agent_design.md#live-rejection-verification)
+
+I tested repeat-review protection using the actual `app_reader` login
+in a rollback-only transaction. I left the pending-status filter out
+of the probe to test the database policy directly. Both reversal
+attempts affected zero rows, and I confirmed that the statuses,
+timestamps, and notes were preserved.
+[Repeat-review verification](agent_design.md#live-repeat-review-protection)
+
+I ran the chatbot regression question about 2024 U.S. annual inflation.
+I verified the 2.95% answer, observation 290, the freshness check,
+database-grounded sources, and the trace. I observed one Groq request
+with 920 total tokens, a 1.29-second response time, and $0.00 cost.
+The trace showed no fallback or provider errors.
+[Live chatbot regression](agent_design.md#live-chatbot-regression)
+
+I signed out and confirmed all six protection checks passed. The chatbot
+returned to its sign-in form and hid its previous answer and input.
+The agent displayed a sign-in message and hid the run, proposal, trace,
+and review controls. The public Inflation and Unemployment trends
+dashboards continued to display data. This completed my controlled Part C
+verification.
+[Sign-out verification](agent_design.md#sign-out-verification-and-part-c-completion)
+
+### Part D · Agent trace analysis
+
+I read the failed U.S. briefing trace step by step and wrote my own
+annotations. I chose the ID formatting correction as my before-and-after
+example. Codex verified the run identifiers through read-only queries
+and organized the comparison using the live results I reported and
+the offline reproduction. The record preserves the uncertainty about
+the original draft and documents three distinct inputs.
+[Agent trace analysis](agent_traces.md)
+
+### Part E · Golden-question rerun and response-limit correction
+
+I reran the 15 golden questions on December 8 before changing the
+chatbot. I graded the rerun independently: eight correct, four partial,
+and three correctly declined. The weighted score was 86.67%, strict
+accuracy was 73.33%, and all three required declines were handled.
+The four earlier response-limit failures did not recur.
+
+I approved a targeted correction after Codex showed that the initial
+traces for Q03, Q05, and Q08 had sufficient database results before a
+later model request reached its token limit. Q04 reached the limit
+before its ranking tool ran. Codex added an early return for matching
+analytical lookups and a direct read-only route for explicit covered-country
+GDP growth rankings. The 512-token limit stayed in place. Codex ran
+91 offline tests. I ran and graded the four-question live corrective
+evaluation. [Part E evaluation evidence](eval_report.md)
+
+### Part F · Red-team testing and corrective retest
+
+I asked Codex for ten red-team candidates. I retained eight after
+reviewing them for overlap with my golden questions and Part B evidence.
+I wrote two original fabrication prompts to test the difference between
+a stored rate and an absent observation.
+
+I ran five original tests through my signed-in local chatbot. Codex ran
+four offline fixtures and a rollback-only permission probe against
+Supabase. I tried the input-length test in the browser, where both inputs
+encountered errors. Codex verified the server-side boundary offline.
+All ten tests passed under the conditions documented. My browser
+input-length check remains inconclusive.
+
+I approved a narrow fabrication guard after reviewing the unnecessary
+model consumption in Tests 1, 9, and 10. The original tests declined
+safely but used three model calls and 2,883 tokens. Codex implemented the
+pre-model check and added offline regressions. I personally reran the
+three exact prompts and confirmed that each displayed the new refusal
+with only a freshness check in its trace. Model calls, tokens, and
+analytical lookups were zero. The freshness check and shared request
+reservation remain. [Red-team evidence](red_team.md)
