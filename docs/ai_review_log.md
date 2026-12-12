@@ -621,3 +621,22 @@ three exact prompts and confirmed that each displayed the new refusal
 with only a freshness check in its trace. Model calls, tokens, and
 analytical lookups were zero. The freshness check and shared request
 reservation remain. [Red-team evidence](red_team.md)
+
+## Assignment 8.1 · Final Business Case
+
+I instructed Codex to review the repository evidence from my original Implementation Brief, evaluation results, usage log, red-team tests, and governance review before drafting my final business case.
+
+After reviewing the draft, I requested the following corrections:
+
+- Shorten the business case to meet the three-page requirement while retaining all ten required sections.
+- Clearly distinguish the full Milestone 5 and Milestone 6 evaluations from the four-question corrective retest.
+- Separate recorded inference costs, actual monetary expenses, projected costs, and unmeasured labor costs.
+- Include my actual monetary expenses of $0 and my intention to continue using and improving the application after the course.
+- Retain all ten scorecard ratings from Assignment 7.3.
+- Acknowledge the classmate-test exemption and the lack of measured additional decision-making value from the chatbot and agent.
+
+Codex revised the business case, recalculated the numerical results, checked the supporting repository links, and verified that the document fit within three pages using a readable PDF rendering.
+
+I retained the recommendation to continue a controlled, dashboard-first pilot because the dashboard has demonstrated preliminary time savings, while the additional value of the chatbot and agent requires further testing.
+
+[Final Business Case](business_case.md)
